@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Công thức Rubik 3x3, 4x4, 5x5 nâng cao</title>
+<meta name="claude:search" content="Bảng tra công thức giải Rubik nâng cao cho 3x3, 4x4 và 5x5, mỗi trường hợp có sơ đồ minh họa. 3x3 có trọn bộ CFOP (41 F2L, 57 OLL, 21 PLL); 4x4 và 5x5 có ký hiệu riêng, công thức ghép tâm, ghép cạnh, L2E và parity. Người xem chuyển tab theo loại rubik, tìm kiếm, lọc 2-look, chép công thức và đánh dấu ca đã thuộc. Giống một cheat sheet thuật toán cubing.">
+<script>document.documentElement.classList.add('js')</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1219);--ink:light-dark(#141a26,#e9edf3);--mut:light-dark(#5b6474,#9aa4b4);--card:light-dark(#f3f4f6,#18202c);--line:light-dark(#e2e5ea,#273142);--band:#141a26;--acc:#ffd43b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+code{font:700 16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;word-spacing:.18em;overflow-wrap:break-word}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2,h3,h4{line-height:1.1;margin:0}
+html{scroll-padding-top:72px}
+[hidden]{display:none!important}
+@media print{
+@page{margin:12mm}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+nav.bar,.tools,.lr,.cp,.empty{display:none!important}
+.panel{display:block!important}
+.card,.stages li,.not li,.legend p,.pick{break-inside:avoid;page-break-inside:avoid}
+h2,h3.grp{break-after:avoid;page-break-after:avoid}
+.grid{display:block!important}
+.grid .card:not([hidden]){display:flex!important;width:calc(50% - 8px);margin:0 0 12px;vertical-align:top}
+.grid{font-size:0}.grid .card:not([hidden]){display:inline-flex!important;font-size:16px}
+.grid .card:nth-child(odd){margin-right:12px}
+.sec{margin-top:0;padding-top:20px;break-before:auto}
+.panel+.panel{break-before:page;page-break-before:always}
+}
+
+html:not(.js) .tools,html:not(.js) .lr,html:not(.js) .cp{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--band);color:#fff;padding:40px 0 30px}
+.hero h1{font-size:clamp(32px,5vw,52px);font-weight:800;line-height:1.05;max-width:20ch}
+.hero p{color:#c6ccd6;max-width:64ch;margin:14px 0 0;font-size:17px}
+.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+.pick{display:flex;flex-direction:column;gap:2px;background:#1f2738;border-radius:16px;padding:16px;color:#fff;text-decoration:none;border:2px solid transparent}
+.pick:hover{background:#263049}
+.pick:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.pick.on{border-color:var(--acc);background:#263049}
+.pc{display:grid;place-items:center;padding-bottom:6px}
+.pc svg{width:100%;max-width:170px;height:auto}
+.pick b{font-size:26px;color:var(--acc)}
+.pick span:last-child{color:#c6ccd6;font-size:14px}
+@media(max-width:560px){.picks{gap:8px}.pick{padding:10px}.pick b{font-size:20px}.pick span:last-child{font-size:12px}}
+</style>
+<header class="hero"><div class="wrap">
+<h1>Công thức Rubik nâng cao: 3x3, 4x4 và 5x5</h1>
+<p>Mỗi trường hợp có một sơ đồ, dựng bằng cách chạy ngược công thức trên khối rubik mô phỏng đúng kích thước, nên hình và công thức luôn khớp nhau. Chọn loại rubik:</p>
+<nav class="picks" aria-label="Chọn loại rubik">{{HERO}}</nav>
+</div></header>
+
+<style>
+nav.bar{background:var(--bg);border-bottom:1px solid var(--line)}
+nav.bar .wrap{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-block:10px}
+.sub{display:flex;flex-wrap:wrap;gap:4px}
+.sub a{color:var(--ink);text-decoration:none;font-weight:700;padding:10px 12px;border-radius:10px;min-height:44px;display:inline-flex;align-items:center}
+.sub a:hover,.sub a:focus-visible{background:var(--card)}
+.sub a small{color:var(--mut);font-weight:500;margin-left:6px}
+.sub b{align-self:center;background:var(--acc);color:#141a26;border-radius:8px;padding:4px 10px;margin-right:4px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-left:auto}
+#q{font:inherit;font-size:16px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:220px;min-height:44px}
+.tg{display:inline-flex;gap:8px;align-items:center;font-weight:500;min-height:44px;cursor:pointer}
+.tg input{width:20px;height:20px;accent-color:#e8a400}
+@media(min-width:900px){nav.bar{position:sticky;top:0;z-index:5}}
+@media(max-width:700px){.tools{margin-left:0;width:100%}#q{flex:1 1 100%;width:auto}.sub a{padding:8px 10px}}
+</style>
+<nav class="bar" aria-label="Các phần"><div class="wrap">
+<div class="sub" data-for="p3"><b>3x3</b><a href="#ky-hieu">Ký hiệu</a><a href="#f2l">F2L <small id="n-f2l"></small></a><a href="#oll">OLL <small id="n-oll"></small></a><a href="#pll">PLL <small id="n-pll"></small></a></div>
+<div class="sub" data-for="p4"><b>4x4</b><a href="#ky-hieu-4">Ký hiệu</a><a href="#tam-4">Tâm <small id="n-tam-4"></small></a><a href="#canh-4">Ghép cạnh <small id="n-canh-4"></small></a><a href="#parity-4">Parity <small id="n-parity-4"></small></a></div>
+<div class="sub" data-for="p5"><b>5x5</b><a href="#ky-hieu-5">Ký hiệu</a><a href="#tam-5">Tâm <small id="n-tam-5"></small></a><a href="#canh-5">Ghép cạnh <small id="n-canh-5"></small></a><a href="#parity-5">Parity <small id="n-parity-5"></small></a></div>
+<div class="tools">
+<input id="q" type="search" placeholder="Tìm: T-perm, OLL 45, L2E…" aria-label="Tìm công thức">
+<label class="tg"><input type="checkbox" id="only2"> Chỉ bộ 2-look</label>
+<label class="tg"><input type="checkbox" id="hide"> Ẩn ca đã thuộc</label>
+</div></div></nav>
+
+<style>
+.kh{padding:36px 0 10px}
+.kh h2,.sec h2{font-size:clamp(26px,3.4vw,36px);font-weight:800}
+.kh>.wrap>p{color:var(--mut);max-width:70ch;margin:10px 0 0}
+.stages{list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.stages li{display:flex;flex-direction:column;gap:4px}
+.st{background:var(--band);border-radius:14px;padding:14px;display:grid;place-items:center}
+.st svg{width:100%;max-width:150px;height:auto}
+.stages b{font-size:19px;margin-top:6px}
+.stages span{color:var(--mut);font-size:14px;line-height:1.4}
+@media(max-width:640px){.stages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.not{list-style:none;padding:0;margin:26px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:10px 24px}
+.not li{display:flex;gap:14px;align-items:baseline;border-top:1px solid var(--line);padding-top:10px}
+.not code{flex:none;width:7.5em;background:var(--acc);color:#141a26;padding:2px 8px;border-radius:6px;text-align:center}
+.legend{margin:22px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.legend p{margin:0;padding:14px 16px;background:var(--card);border-radius:12px;font-size:15px}
+.legend b{display:block}
+.sec{padding:40px 0 10px;border-top:8px solid var(--acc);margin-top:34px}
+.sec>.wrap>p{color:var(--mut);max-width:70ch;margin:10px 0 0}
+h3.grp{font-size:19px;font-weight:700;margin:30px 0 12px;display:flex;gap:10px;align-items:baseline}
+h3.grp span{color:var(--mut);font-weight:500;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.card{display:flex;gap:14px;background:var(--card);border-radius:14px;padding:12px;align-items:center}
+.card.done{outline:2px solid #e8a400}
+.pic{flex:none;width:118px;display:grid;place-items:center}
+.pic svg{width:118px;height:auto}
+.meta{flex:1}
+.top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.top h4{font-size:17px;font-weight:800}
+.tag{font-size:12px;font-weight:700;background:var(--acc);color:#141a26;border-radius:99px;padding:1px 8px}
+.lr{margin-left:auto;font-size:13px;color:var(--mut);display:inline-flex;gap:6px;align-items:center;cursor:pointer;min-height:32px}
+.lr input{width:18px;height:18px;accent-color:#e8a400}
+.note{margin:6px 0 0;font-size:14px;color:var(--mut);line-height:1.4}
+.alg{margin:6px 0 0;display:flex;gap:8px;align-items:flex-start}
+.alg code{flex:1}
+.cp{flex:none;font:600 13px "Be Vietnam Pro",sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 10px;min-height:34px;cursor:pointer}
+.cp:focus-visible,.lr input:focus-visible,.tg input:focus-visible,#q:focus-visible,.sub a:focus-visible{outline:2px solid #e8a400;outline-offset:2px}
+.alt{margin:6px 0 0;font-size:13px;color:var(--mut)}
+.alt code{font-size:13px;font-weight:500}
+.empty{color:var(--mut);display:none;margin-top:14px}
+@media(max-width:380px){.card{flex-direction:column;align-items:stretch}.pic{width:auto}}
+</style>
+
+<main>
+<div class="panel" id="p3">
+<section class="kh" id="ky-hieu"><div class="wrap">
+<h2>3x3: ký hiệu và cách đọc sơ đồ</h2>
+<p>Phương pháp CFOP gồm 4 bước. Dấu cộng làm theo trực giác, ba bước sau có công thức ở bên dưới.</p>
+<ol class="stages">{{STAGES}}</ol>
+<ul class="not">{{NOT3}}</ul>
+<div class="legend">
+<p><b>Cầm khối thế nào</b>Mặt vàng lên trên, mặt xanh lá hướng về phía bạn, cam bên phải, đỏ bên trái, trắng ở đáy.</p>
+<p><b>Sơ đồ F2L</b>Nhìn chéo từ góc trước-phải. Khe cần ghép là khe trước-phải. Ô xám là mảnh của tầng cuối, chưa cần quan tâm.</p>
+<p><b>Sơ đồ OLL</b>Nhìn từ trên xuống, mặt trước ở dưới. Ô vàng là mặt vàng hướng lên; vạch vàng bên cạnh là mặt vàng đang quay ra ngoài.</p>
+<p><b>Sơ đồ PLL</b>Mặt vàng đã kín. Mũi tên chỉ mảnh đang ở đâu và cần về đâu; mũi hai đầu là hai mảnh đổi chỗ cho nhau. Có thể cần xoay U ở cuối.</p>
+</div>
+</div></section>
+<section class="sec" id="f2l"><div class="wrap">
+<h2>F2L: 41 trường hợp</h2>
+<p>Mỗi ca ghép một cặp góc–cạnh vào khe trước-phải. Với các khe khác, xoay cả khối (y, y', y2) cho khe đó về trước-phải rồi làm như cũ. Số thứ tự F2L theo cách chia nhóm của trang này, có thể khác số trên các bảng khác.</p>
+{{F2L}}
+<p class="empty">Không có ca nào khớp bộ lọc.</p>
+</div></section>
+<section class="sec" id="oll"><div class="wrap">
+<h2>OLL: 57 trường hợp</h2>
+<p>Làm cho cả mặt trên thành màu vàng, tầng dưới giữ nguyên. Đánh số OLL theo chuẩn quốc tế. Bộ 2-look gồm 3 ca lật cạnh (OLL 2, 44, 45 cho chấm, chữ L và đường thẳng) rồi 7 ca dấu cộng 21–27.</p>
+{{OLL}}
+<p class="empty">Không có ca nào khớp bộ lọc.</p>
+</div></section>
+<section class="sec" id="pll"><div class="wrap">
+<h2>PLL: 21 trường hợp</h2>
+<p>Mặt vàng đã kín, chỉ còn đổi chỗ các mảnh tầng cuối. Bộ 2-look: đổi góc bằng T-perm (góc kề) hoặc Y-perm (góc chéo), rồi đổi cạnh bằng Ua, Ub, H hoặc Z.</p>
+{{PLL}}
+<p class="empty">Không có ca nào khớp bộ lọc.</p>
+</div></section>
+</div>
+
+<div class="panel" id="p4">
+<section class="kh" id="ky-hieu-4"><div class="wrap">
+<h2>4x4: ký hiệu và cách đọc sơ đồ</h2>
+<p>4x4 giải theo phương pháp rút gọn: ghép tâm, ghép cạnh, rồi giải như 3x3. Vì 4x4 không có tâm cố định nên có thêm các ca parity.</p>
+<ol class="stages">{{STEPS4}}</ol>
+<ul class="not">{{NOT4}}</ul>
+<div class="legend">
+<p><b>Lưu ý chữ thường</b>Trên trang này mọi công thức 4x4 viết theo WCA: Rw là 2 lớp, 2R là riêng lớp trong. Khi đọc công thức nơi khác có chữ r, hãy xem nguồn hiểu r là 2 lớp hay chỉ lớp trong.</p>
+<p><b>Sơ đồ tâm</b>Nhìn chéo từ góc trước-phải, chỉ tô các ô tâm. Hai tâm cuối là trên (vàng) và trước (xanh lá).</p>
+<p><b>Sơ đồ ghép cạnh</b>Chỉ tô các cạnh chưa ghép đúng, cạnh đã ghép và góc để xám. Nhìn từ trên xuống khi hai cạnh ở UF và UB.</p>
+<p><b>Sơ đồ parity</b>Nhìn từ trên xuống như PLL 3x3. Mũi tên hai đầu là hai cạnh đổi chỗ.</p>
+</div>
+</div></section>
+<section class="sec" id="tam-4"><div class="wrap">
+<h2>Ghép tâm 4x4</h2>
+<p>Bốn tâm đầu làm theo trực giác bằng các nhóm thao tác cơ bản. Hai tâm cuối (U và F) dùng các công thức dưới đây; chúng chỉ đổi chỗ ô tâm, không làm hỏng 4 tâm đã xong.</p>
+{{C4CEN}}
+<p class="empty">Không có ca nào khớp bộ lọc.</p>
+</div></section>
+<section class="sec" id="canh-4"><div class="wrap">
+<h2>Ghép cạnh 4x4</h2>
+<p>Ghép dần từng cặp mảnh cạnh cùng màu. Các công thức dưới đây ghép hai cạnh cuối mà không tách những cạnh đã ghép và không làm hỏng tâm.</p>
+{{C4EDG}}
+<p class="empty">Không có ca nào khớp bộ lọc.</p>
+</div></section>
+<section class="sec" id="parity-4"><div class="wrap">
+<h2>Parity 4x4</h2>
+<p>Gặp ở bước giải như 3x3. OLL parity: một cạnh bị lật, làm trước OLL. PLL parity: hai cạnh đổi chỗ, làm trước hoặc sau PLL. Nếu hai góc cũng cần đổi chỗ, làm PLL parity rồi dùng một PLL 3x3.</p>
+{{C4PAR}}
+<p class="empty">Không có ca nào khớp bộ lọc.</p>
+</div></section>
+</div>
+
+<div class="panel" id="p5">
+<section class="kh" id="ky-hieu-5"><div class="wrap">
+<h2>5x5: ký hiệu và cách đọc sơ đồ</h2>
+<p>5x5 cũng giải theo phương pháp rút gọn. Tâm có ô giữa cố định nên không có PLL parity; chỉ còn các ca hai cạnh cuối (L2E) và parity cạnh ngay ở bước ghép cạnh.</p>
+<ol class="stages">{{STEPS5}}</ol>
+<ul class="not">{{NOT5}}</ul>
+<div class="legend">
+<p><b>Lưu ý chữ thường</b>Công thức 5x5 viết theo WCA: Rw là 2 lớp, 3Rw là 3 lớp, M là lớp chính giữa.</p>
+<p><b>Sơ đồ tâm</b>Nhìn chéo từ góc trước-phải, chỉ tô các ô tâm. Hai tâm cuối là trên (vàng) và trước (xanh lá).</p>
+<p><b>Sơ đồ L2E</b>Nhìn từ trên xuống. Hai cạnh cuối nằm ở UF (dưới) và UB (trên); cạnh đã ghép và góc để xám.</p>
+<p><b>Parity cạnh</b>Chỉ còn một cạnh sai: hai cánh hai bên mảnh giữa bị đảo cho nhau.</p>
+</div>
+</div></section>
+<section class="sec" id="tam-5"><div class="wrap">
+<h2>Ghép tâm 5x5</h2>
+<p>Làm 4 tâm đầu theo trực giác (ghép thanh 1x3 rồi khối 2x3, 3x3). Hai tâm cuối U và F dùng các công thức dưới đây.</p>
+{{C5CEN}}
+<p class="empty">Không có ca nào khớp bộ lọc.</p>
+</div></section>
+<section class="sec" id="canh-5"><div class="wrap">
+<h2>Ghép cạnh 5x5: hai cạnh cuối (L2E)</h2>
+<p>Ghép 10 cạnh đầu bằng cách tách lớp và lật cạnh như 4x4. Hai cạnh cuối đặt ở UF và UB rồi tra bảng: 4 ca không parity, 6 ca có parity.</p>
+{{C5EDG}}
+<p class="empty">Không có ca nào khớp bộ lọc.</p>
+</div></section>
+<section class="sec" id="parity-5"><div class="wrap">
+<h2>Parity cạnh 5x5</h2>
+<p>Khi 11 cạnh đã xong mà cạnh cuối có hai cánh bị đảo, đặt cạnh đó ở UF và làm công thức sau. Tâm vẫn giữ nguyên.</p>
+{{C5PAR}}
+<p class="empty">Không có ca nào khớp bộ lọc.</p>
+</div></section>
+</div>
+</main>
+
+<style>
+footer{margin-top:50px;background:var(--band);color:#c6ccd6;padding:26px 0;font-size:14px}
+</style>
+<footer><div class="wrap">Màu theo bảng màu phổ biến: vàng đối trắng, xanh lá đối xanh dương, cam đối đỏ. Mỗi công thức đã được kiểm tra trên khối mô phỏng đúng kích thước: chạy công thức đưa đúng ca trong sơ đồ về trạng thái đã giải, không làm hỏng phần đã xếp.</div></footer>
+
+<script>
+{
+const KEY='rubik-cfop-learned';
+let L={};
+try{L=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){L={}}
+const cards=[...document.querySelectorAll('.card')];
+const panels=[...document.querySelectorAll('.panel')];
+const q=document.getElementById('q'),only2=document.getElementById('only2'),hide=document.getElementById('hide');
+const TAB={'3x3':'p3','4x4':'p4','5x5':'p5'};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(L))}catch(e){}}
+function counts(){
+  for(const s of document.querySelectorAll('.sec')){
+    const el=document.getElementById('n-'+s.id);if(!el)continue;
+    const cs=[...s.querySelectorAll('.card')];
+    el.textContent=cs.filter(c=>c.classList.contains('done')).length+'/'+cs.length;
+  }
+}
+function show(pid){
+  for(const p of panels)p.hidden=p.id!==pid;
+  for(const s of document.querySelectorAll('.sub'))s.hidden=s.dataset.for!==pid;
+  for(const a of document.querySelectorAll('.pick'))a.classList.toggle('on',a.dataset.p===pid);
+}
+function route(){
+  const h=decodeURIComponent(location.hash.slice(1));
+  if(TAB[h]){show(TAB[h]);return}
+  const el=h&&document.getElementById(h);
+  if(el){const p=el.closest('.panel');if(p){show(p.id);requestAnimationFrame(()=>el.scrollIntoView())}}
+  else show('p3');
+}
+function filter(){
+  const t=q.value.trim().toLowerCase().replace(/[-\s]+/g,' ');
+  for(const c of cards){
+    const s=c.dataset.s.replace(/[-\s]+/g,' ');
+    c.hidden=!((!t||s.includes(t))&&(!only2.checked||c.dataset.two==='1')&&(!hide.checked||!c.classList.contains('done')));
+  }
+  for(const g of document.querySelectorAll('.grid')){
+    const any=[...g.children].some(c=>!c.hidden);
+    g.hidden=!any;g.previousElementSibling.hidden=!any;
+  }
+  for(const s of document.querySelectorAll('.sec'))
+    s.querySelector('.empty').style.display=[...s.querySelectorAll('.card')].some(c=>!c.hidden)?'none':'block';
+}
+for(const c of cards){
+  const cb=c.querySelector('input[type=checkbox]');
+  if(L[cb.dataset.k]){cb.checked=true;c.classList.add('done')}
+  cb.addEventListener('change',()=>{
+    c.classList.toggle('done',cb.checked);
+    if(cb.checked)L[cb.dataset.k]=1;else delete L[cb.dataset.k];
+    save();counts();if(hide.checked)filter();
+  });
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('.cp');if(!b)return;
+  try{await navigator.clipboard.writeText(b.dataset.a);b.textContent='Đã chép'}catch(err){b.textContent='Không chép được'}
+  setTimeout(()=>{b.textContent='Chép'},1400);
+});
+q.addEventListener('input',filter);only2.addEventListener('change',filter);hide.addEventListener('change',filter);
+addEventListener('hashchange',route);
+route();counts();
+addEventListener('claude:export',e=>e.detail.setRows('.grid',cards.map(c=>({'Rubik':{p3:'3x3',p4:'4x4',p5:'5x5'}[c.closest('.panel').id],'Trường hợp':c.querySelector('h4').textContent,'Nhóm':c.closest('.grid').previousElementSibling.firstChild.textContent.trim(),'Công thức':c.querySelector('.alg code').textContent,'Cách khác':c.querySelector('.alt code')?.textContent||'','Đã thuộc':c.classList.contains('done')?'Có':''}))));
+}
+</script>
+</body>
+</html>

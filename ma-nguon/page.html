@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Công thức Rubik 3x3 nâng cao</title>
+<meta name="claude:search" content="Bảng tra trọn bộ công thức giải Rubik 3x3 theo phương pháp CFOP: 41 trường hợp F2L, 57 OLL và 21 PLL, mỗi trường hợp có sơ đồ minh họa. Người xem tìm theo tên hoặc nhóm, lọc bộ 2-look, chép công thức và đánh dấu những trường hợp đã thuộc. Giống một cheat sheet hay bảng thuật toán cubing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1219);--ink:light-dark(#141a26,#e9edf3);--mut:light-dark(#5b6474,#9aa4b4);--card:light-dark(#f3f4f6,#18202c);--line:light-dark(#e2e5ea,#273142);--band:#141a26;--acc:#ffd43b;--hi:#e03131}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+code{font:700 16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;word-spacing:.18em;overflow-wrap:break-word}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2,h3,h4{line-height:1.1;margin:0}
+html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--band);color:#fff;padding:40px 0 34px}
+.hero h1{font-size:clamp(32px,5vw,52px);font-weight:800;line-height:1.05;max-width:16ch}
+.hero p{color:#c6ccd6;max-width:62ch;margin:14px 0 0;font-size:17px}
+.stages{list-style:none;padding:0;margin:30px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.stages li{display:flex;flex-direction:column;gap:4px}
+.st{background:#1f2738;border-radius:14px;padding:14px;display:grid;place-items:center}
+.st svg{width:100%;max-width:170px;height:auto}
+.stages b{font-size:20px;color:var(--acc);margin-top:8px}
+.stages span{color:#c6ccd6;font-size:14px;line-height:1.4}
+@media(max-width:640px){.stages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header class="hero"><div class="wrap">
+<h1>Công thức Rubik 3x3 nâng cao: trọn bộ CFOP</h1>
+<p>41 F2L, 57 OLL và 21 PLL, mỗi trường hợp một sơ đồ. Mọi sơ đồ được dựng bằng cách chạy ngược công thức trên một khối rubik mô phỏng, nên hình và công thức luôn khớp nhau.</p>
+<ol class="stages">{{STAGES}}</ol>
+</div></header>
+
+<style>
+nav.bar{background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding-block:10px}
+nav a{color:var(--ink);text-decoration:none;font-weight:700;padding:10px 12px;border-radius:10px;min-height:44px;display:inline-flex;align-items:center}
+nav a:hover,nav a:focus-visible{background:var(--card)}
+nav a small{color:var(--mut);font-weight:500;margin-left:6px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-left:auto}
+#q{font:inherit;font-size:16px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:220px;min-height:44px}
+.tg{display:inline-flex;gap:8px;align-items:center;font-weight:500;min-height:44px;cursor:pointer}
+.tg input{width:20px;height:20px;accent-color:#e8a400}
+@media(min-width:900px){nav.bar{position:sticky;top:0;z-index:5}}
+@media(max-width:700px){.tools{margin-left:0;width:100%}#q{flex:1 1 100%;width:auto}nav a{padding:8px 10px}}
+</style>
+<nav class="bar" aria-label="Các phần"><div class="wrap">
+<a href="#ky-hieu">Ký hiệu</a>
+<a href="#f2l">F2L <small id="n-f2l">0/41</small></a>
+<a href="#oll">OLL <small id="n-oll">0/57</small></a>
+<a href="#pll">PLL <small id="n-pll">0/21</small></a>
+<div class="tools">
+<input id="q" type="search" placeholder="Tìm: T-perm, OLL 45, chữ P…" aria-label="Tìm công thức">
+<label class="tg"><input type="checkbox" id="only2"> Chỉ bộ 2-look</label>
+<label class="tg"><input type="checkbox" id="hide"> Ẩn ca đã thuộc</label>
+</div></div></nav>
+
+<style>
+#ky-hieu{padding:36px 0 10px}
+#ky-hieu h2,.sec h2{font-size:clamp(26px,3.4vw,36px);font-weight:800}
+.not{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:10px 24px}
+.not li{display:flex;gap:14px;align-items:baseline;border-top:1px solid var(--line);padding-top:10px}
+.not code{flex:none;width:7.5em;color:var(--ink);background:var(--acc);color:#141a26;padding:2px 8px;border-radius:6px;text-align:center}
+.legend{margin:22px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.legend p{margin:0;padding:14px 16px;background:var(--card);border-radius:12px;font-size:15px}
+.legend b{display:block}
+</style>
+<section id="ky-hieu"><div class="wrap">
+<h2>Ký hiệu và cách đọc sơ đồ</h2>
+<ul class="not">{{NOTATION}}</ul>
+<div class="legend">
+<p><b>Cầm khối thế nào</b>Mặt vàng lên trên, mặt xanh lá hướng về phía bạn, cam bên phải, đỏ bên trái, trắng ở đáy.</p>
+<p><b>Sơ đồ F2L</b>Nhìn chéo từ góc trước-phải. Khe cần ghép là khe trước-phải. Ô xám là mảnh của tầng cuối, chưa cần quan tâm.</p>
+<p><b>Sơ đồ OLL</b>Nhìn từ trên xuống, mặt trước ở dưới. Ô vàng là mặt vàng hướng lên; vạch vàng bên cạnh là mặt vàng đang quay ra ngoài.</p>
+<p><b>Sơ đồ PLL</b>Mặt vàng đã kín. Mũi tên chỉ mảnh đang ở đâu và cần về đâu; mũi hai đầu là hai mảnh đổi chỗ cho nhau. Có thể cần xoay U ở cuối.</p>
+</div>
+</div></section>
+
+<style>
+.sec{padding:40px 0 10px;border-top:8px solid var(--acc);margin-top:34px}
+.sec>.wrap>p{color:var(--mut);max-width:70ch;margin:10px 0 0}
+h3.grp{font-size:19px;font-weight:700;margin:30px 0 12px;display:flex;gap:10px;align-items:baseline}
+h3.grp span{color:var(--mut);font-weight:500;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.card{display:flex;gap:14px;background:var(--card);border-radius:14px;padding:12px;align-items:center}
+.card.done{outline:2px solid #e8a400}
+.pic{flex:none;width:118px;display:grid;place-items:center}
+.pic svg{width:118px;height:auto}
+.meta{flex:1}
+.top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.top h4{font-size:17px;font-weight:800}
+.tag{font-size:12px;font-weight:700;background:var(--acc);color:#141a26;border-radius:99px;padding:1px 8px}
+.lr{margin-left:auto;font-size:13px;color:var(--mut);display:inline-flex;gap:6px;align-items:center;cursor:pointer;min-height:32px}
+.lr input{width:18px;height:18px;accent-color:#e8a400}
+.alg{margin:6px 0 0;display:flex;gap:8px;align-items:flex-start}
+.alg code{flex:1;font-size:16px}
+.cp{flex:none;font:600 13px "Be Vietnam Pro",sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 10px;min-height:34px;cursor:pointer}
+.cp:focus-visible,.lr input:focus-visible,.tg input:focus-visible,#q:focus-visible{outline:2px solid #e8a400;outline-offset:2px}
+.alt{margin:6px 0 0;font-size:13px;color:var(--mut)}
+.alt code{font-size:13px;font-weight:500}
+.empty{color:var(--mut);display:none;margin-top:14px}
+@media(max-width:380px){.card{flex-direction:column;align-items:stretch}.pic{width:auto}}
+</style>
+<section class="sec" id="f2l"><div class="wrap">
+<h2>F2L: 41 trường hợp</h2>
+<p>Mỗi ca ghép một cặp góc–cạnh vào khe trước-phải. Với các khe khác, xoay cả khối (y, y', y2) cho khe đó về trước-phải rồi làm như cũ. Số thứ tự F2L theo cách chia nhóm của trang này, có thể khác số trên các bảng khác.</p>
+{{F2L}}
+<p class="empty">Không có ca nào khớp bộ lọc.</p>
+</div></section>
+
+<section class="sec" id="oll"><div class="wrap">
+<h2>OLL: 57 trường hợp</h2>
+<p>Làm cho cả mặt trên thành màu vàng, tầng dưới giữ nguyên. Đánh số OLL theo chuẩn quốc tế. Bộ 2-look gồm 3 ca lật cạnh (OLL 2, 44, 45 cho chấm, chữ L và đường thẳng) rồi 7 ca dấu cộng 21–27.</p>
+{{OLL}}
+<p class="empty">Không có ca nào khớp bộ lọc.</p>
+</div></section>
+
+<section class="sec" id="pll"><div class="wrap">
+<h2>PLL: 21 trường hợp</h2>
+<p>Mặt vàng đã kín, chỉ còn đổi chỗ các mảnh tầng cuối. Bộ 2-look: đổi góc bằng T-perm (góc kề) hoặc Y-perm (góc chéo), rồi đổi cạnh bằng Ua, Ub, H hoặc Z.</p>
+{{PLL}}
+<p class="empty">Không có ca nào khớp bộ lọc.</p>
+</div></section>
+
+<style>
+footer{margin-top:50px;background:var(--band);color:#c6ccd6;padding:26px 0;font-size:14px}
+</style>
+<footer><div class="wrap">Màu theo bảng màu phổ biến: vàng đối trắng, xanh lá đối xanh dương, cam đối đỏ. Mỗi công thức đã được kiểm tra trên khối mô phỏng: chạy công thức đưa đúng ca trong sơ đồ về trạng thái đã giải, không làm hỏng phần đã xếp.</div></footer>
+
+<script>
+{
+const KEY='rubik-cfop-learned';
+let L={};
+try{L=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){L={}}
+const cards=[...document.querySelectorAll('.card')];
+const q=document.getElementById('q'),only2=document.getElementById('only2'),hide=document.getElementById('hide');
+function save(){try{localStorage.setItem(KEY,JSON.stringify(L))}catch(e){}}
+function counts(){
+  for(const s of ['f2l','oll','pll']){
+    const cs=[...document.querySelectorAll('#'+s+' .card')];
+    document.getElementById('n-'+s).textContent=cs.filter(c=>c.classList.contains('done')).length+'/'+cs.length;
+  }
+}
+function filter(){
+  const t=q.value.trim().toLowerCase().replace(/[-\s]+/g,' ');
+  for(const c of cards){
+    const s=c.dataset.s.replace(/[-\s]+/g,' ');
+    const ok=(!t||s.includes(t))&&(!only2.checked||c.dataset.two==='1')&&(!hide.checked||!c.classList.contains('done'));
+    c.hidden=!ok;
+  }
+  for(const g of document.querySelectorAll('.grid')){
+    const any=[...g.children].some(c=>!c.hidden);
+    g.hidden=!any; g.previousElementSibling.hidden=!any;
+  }
+  for(const s of document.querySelectorAll('.sec')){
+    s.querySelector('.empty').style.display=[...s.querySelectorAll('.card')].some(c=>!c.hidden)?'none':'block';
+  }
+}
+for(const c of cards){
+  const cb=c.querySelector('input[type=checkbox]');
+  if(L[cb.dataset.k]){cb.checked=true;c.classList.add('done')}
+  cb.addEventListener('change',()=>{
+    c.classList.toggle('done',cb.checked);
+    if(cb.checked)L[cb.dataset.k]=1;else delete L[cb.dataset.k];
+    save();counts();if(hide.checked)filter();
+  });
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('.cp');if(!b)return;
+  try{await navigator.clipboard.writeText(b.dataset.a);b.textContent='Đã chép'}catch(err){b.textContent='Không chép được'}
+  setTimeout(()=>{b.textContent='Chép'},1400);
+});
+q.addEventListener('input',filter);only2.addEventListener('change',filter);hide.addEventListener('change',filter);
+counts();
+addEventListener('claude:export',e=>e.detail.setRows('.grid',cards.map(c=>({'Trường hợp':c.querySelector('h4').textContent,'Nhóm':c.closest('.grid').previousElementSibling.firstChild.textContent.trim(),'Công thức':c.querySelector('.alg code').textContent,'Cách khác':c.querySelector('.alt code')?.textContent||'','Đã thuộc':c.classList.contains('done')?'Có':''}))));
+}
+</script>
+</body>
+</html>
