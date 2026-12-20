@@ -1,0 +1,57 @@
+{
+  "name": "Công thức Rubik 3x3, 4x4, 5x5 nâng cao",
+  "short_name": "Rubik nâng cao",
+  "description": "Trọn bộ công thức Rubik 3x3 (F2L, OLL, PLL), 4x4 và 5x5 có sơ đồ minh họa, dùng được khi không có mạng.",
+  "lang": "vi",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#141a26",
+  "theme_color": "#141a26",
+  "categories": [
+    "education",
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Rubik 3x3",
+      "url": "./#ky-hieu"
+    },
+    {
+      "name": "Rubik 4x4",
+      "url": "./#ky-hieu-4"
+    },
+    {
+      "name": "Rubik 5x5",
+      "url": "./#ky-hieu-5"
+    }
+  ]
+}
