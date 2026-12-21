@@ -14,7 +14,7 @@ page = open('index.html').read()
 
 
 def cards(items, prefix, n=None):
-    """like build2.cards, plus a 3D 'Mô phỏng' button when n is given"""
+    """like build2.cards, plus a 3D 'Mô phỏng' button when n is given ('pyra' for Pyraminx)"""
     h = b2.cards(items, prefix)
     if n is None:
         return h
@@ -22,7 +22,8 @@ def cards(items, prefix, n=None):
         art = m.group(0)
         alg = re.search(r'data-a="([^"]*)"', art).group(1)
         title = re.search(r'<h4>(.*?)</h4>', art).group(1)
-        btn = f'<button class="sim" type="button" data-n="{n}" data-a="{alg}" data-t="{title}">Mô phỏng</button>'
+        extra = ' data-type="pyra"' if n == 'pyra' else ''
+        btn = f'<button class="sim" type="button" data-n="{3 if n == "pyra" else n}"{extra} data-a="{alg}" data-t="{title}">Mô phỏng</button>'
         return art.replace('</div></article>', btn + '</div></article>')
     return re.sub(r'<article class="card".*?</article>', add, h, flags=re.S)
 
@@ -88,9 +89,13 @@ stepstg = ''.join(f'<li><div class="st">{svg}</div><b>{a}</b><span>{b}</span></l
     ('Chóp', 'Xoay 4 chóp nhỏ (u, l, r, b) cho khớp màu tâm bên dưới.', P.top_svg(P.SOLVED, 150, gray_fn=lambda i: i not in PD.TIP)),
     ('Tâm', 'Ghép 3 tâm quanh đỉnh dưới cho cùng màu mặt đáy.', P.top_svg(P.SOLVED, 150, gray_fn=lambda i: P.layer_of(i, 'U') < 2)),
     ('Tầng đầu', 'Đưa 3 cạnh đáy vào chỗ: cả tầng đáy xong.', P.top_svg(P.SOLVED, 150, gray_fn=lambda i: P.layer_of(i, 'U') < 2 and i not in PD.TIP)),
-    ('Tầng cuối', '5 ca, mỗi ca 6–7 nước.', P.top_svg(P.SOLVED, 150))))
+    ('Tầng cuối', '5 ca tầng cuối, hoặc 95 ca L4E cho cách giải nhanh.', P.top_svg(P.SOLVED, 150))))
 panel6 = open('panels_new2.html').read()
-panel6 = (panel6.replace('{{STEPSTG}}', stepstg).replace('{{MVTG}}', mvtg).replace('{{TGLL}}', cards(tg, 'tg-')))
+L4E = json.load(open('data_l4e.json'))
+for c in L4E:
+    if c['id'] == 'L4E 27': c['note'] += ' Công thức R L R\' L\' trong bảng của bạn giải cùng ca này khi cầm khối xoay sang hướng khác.'
+    if c['id'] == 'L4E 28': c['note'] += ' Trùng với công thức L R\' L\' R trong bảng của bạn.'
+panel6 = (panel6.replace('{{STEPSTG}}', stepstg).replace('{{MVTG}}', mvtg).replace('{{TGLL}}', cards(tg, 'tg-', 'pyra')).replace('{{TGL4E}}', cards(L4E, 'tg-', 'pyra')))
 
 page = page.replace('<main>\n<div class="panel" id="p3">', open('extra.html').read() + '<main>\n' + panel2 + '<div class="panel" id="p3">')
 page = page.replace('</main>', panel6 + '</main>')
@@ -106,7 +111,7 @@ picks = [('2', '#ky-hieu-2', iso_n(C2, C2.solved, 'full', 170), '2x2', 'Ortega �
          ('3', '#ky-hieu', iso_n(C3, C3.solved, 'full', 170), '3x3', '41 F2L · 57 OLL · 21 PLL'),
          ('4', '#ky-hieu-4', iso_n(C4, C4.solved, 'full', 170), '4x4', 'Tâm · ghép cạnh · parity'),
          ('5', '#ky-hieu-5', iso_n(C5, C5.solved, 'full', 170), '5x5', 'Tâm · L2E · parity cạnh'),
-         ('6', '#ky-hieu-tg', P.top_svg(P.SOLVED, 170), 'Tam giác', 'Pyraminx · tầng cuối'),
+         ('6', '#ky-hieu-tg', P.top_svg(P.SOLVED, 170), 'Tam giác', 'Pyraminx · L4E 95 ca'),
          ('7', '#giai-tu-anh', scan_icon, 'Giải từ ảnh', 'Chụp 6 mặt · mô phỏng')]
 hero = ''.join(f'<a class="pick" href="{h}" data-p="p{p}"><span class="pc">{svg}</span><b>{t}</b><span>{d}</span></a>' for p, h, svg, t, d in picks)
 page = re.sub(r'<nav class="picks" aria-label="Chọn loại rubik">.*?</nav>', lambda m: f'<nav class="picks" aria-label="Chọn loại rubik">{hero}</nav>', page, count=1, flags=re.S)
@@ -117,7 +122,7 @@ page = page.replace('<title>Công thức Rubik 3x3, 4x4, 5x5 nâng cao</title>',
 page = page.replace('Mỗi trường hợp có một sơ đồ, dựng bằng cách chạy ngược công thức trên khối rubik mô phỏng đúng kích thước, nên hình và công thức luôn khớp nhau. Chọn loại rubik:',
                     'Mỗi trường hợp có một sơ đồ dựng từ mô phỏng nên hình và công thức luôn khớp nhau, kèm mô phỏng 3D từng nước xoay. Có thêm phần chụp khối thật để tìm lời giải. Chọn loại rubik:')
 nav_new = ('<div class="sub" data-for="p2"><b>2x2</b><a href="#ky-hieu-2">Ký hiệu</a><a href="#oll-2">OLL <small id="n-oll-2"></small></a><a href="#pbl-2">PBL <small id="n-pbl-2"></small></a><a href="#cll-2">CLL <small id="n-cll-2"></small></a></div>\n')
-nav_new2 = ('<div class="sub" data-for="p6"><b>Tam giác</b><a href="#ky-hieu-tg">Ký hiệu</a><a href="#tang-cuoi-tg">Tầng cuối <small id="n-tang-cuoi-tg"></small></a></div>\n'
+nav_new2 = ('<div class="sub" data-for="p6"><b>Tam giác</b><a href="#ky-hieu-tg">Ký hiệu</a><a href="#tang-cuoi-tg">Tầng cuối <small id="n-tang-cuoi-tg"></small></a><a href="#l4e-tg">L4E <small id="n-l4e-tg"></small></a></div>\n'
             '<div class="sub" data-for="p7"><b>Giải từ ảnh</b><a href="#giai-tu-anh">Chụp và giải</a></div>\n')
 page = page.replace('<div class="sub" data-for="p3">', nav_new + '<div class="sub" data-for="p3">', 1)
 page = page.replace('<div class="tools">', nav_new2 + '<div class="tools">', 1)

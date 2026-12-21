@@ -45,12 +45,71 @@ window.Player = (() => {
     return t.map(x => x.endsWith("2'") ? x.slice(0, -1) : x.endsWith('2') ? x : x.endsWith("'") ? x.slice(0, -1) : x + "'").join(' ');
   }
 
+  // ---------- pyraminx ----------
+  const PV = (() => { const h = -1 / 3, r = Math.sqrt(8) / 3, s60 = Math.sin(Math.PI / 3);
+    return {U: [0, 1, 0], B: [0, h, -r], L: [-r * s60, h, r * 0.5], R: [r * s60, h, r * 0.5]}; })();
+  const PFACE = [['F', ['U', 'L', 'R']], ['Lf', ['U', 'B', 'L']], ['Rf', ['U', 'R', 'B']], ['D', ['L', 'B', 'R']]];
+  const PCOL = {F: '#2fb344', Lf: '#e03131', Rf: '#1c7ed6', D: '#ffd43b'};
+  const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  function pyraStickers() {   // same order as the Python simulator
+    const out = [];
+    for (const [f, [a, b, c]] of PFACE) {
+      const A = PV[a], B = PV[b], C = PV[c];
+      const P = (i, j) => add3(add3(A, mul3(sub3(B, A), i / 3)), mul3(sub3(C, A), j / 3));
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3 - i; j++) {
+        out.push({f, tri: [P(i, j), P(i + 1, j), P(i, j + 1)]});
+        if (i + j < 2) out.push({f, tri: [P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]});
+      }
+    }
+    out.forEach(o => o.c = mul3(add3(add3(o.tri[0], o.tri[1]), o.tri[2]), 1 / 3));
+    return out;
+  }
+  const PST = pyraStickers();
+  function pparse(alg) {
+    const out = [], re = /(\[)?([ULRBDulrb])(w)?(\])?(')?/g; let m;
+    const clean = alg.replace(/[’`]/g, "'");
+    while ((m = re.exec(clean))) {
+      const [tok, br, L, w, , pr] = m;
+      let axis, sel;
+      const tOf = (p, v) => { const a = PV[v]; return (dot3(p, a) + 1 / 3) / (4 / 3); };
+      if (br) { axis = PV[L]; sel = () => true; }
+      else if (L === 'D') { axis = mul3(PV.U, -1); sel = p => tOf(p, 'U') < (w ? 2 / 3 : 1 / 3); }
+      else if (L === L.toLowerCase()) { const v = L.toUpperCase(); axis = PV[v]; sel = p => tOf(p, v) > 2 / 3; }
+      else { axis = PV[L]; sel = p => tOf(p, L) > 1 / 3; }
+      out.push({tok, axis, sel, angle: (pr ? 1 : -1) * 2 * Math.PI / 3});
+    }
+    return out;
+  }
+  function pinvert(alg) {
+    return (alg.match(/\[?[ULRBDulrb]w?\]?'?/g) || []).reverse().map(t => t.endsWith("'") ? t.slice(0, -1) : t + "'").join(' ');
+  }
+
   // ---------- scene ----------
   let dlg, canvas, renderer, scene, camera, root, cubies = [], N = 3, moves = [], idx = 0, playing = false, busy = false, speed = 1;
-  let palette = STD;
+  let palette = STD, kind = 'cube';
+  function buildPyra() {
+    const T = THREE;
+    const body = new T.BufferGeometry();
+    const v = [PV.U, PV.L, PV.R, PV.U, PV.B, PV.L, PV.U, PV.R, PV.B, PV.L, PV.B, PV.R].flat().map(x => x * 0.995);
+    body.setAttribute('position', new T.Float32BufferAttribute(v, 3));
+    const bm = new T.Mesh(body, new T.MeshBasicMaterial({color: 0x161b26, side: T.DoubleSide})); root.add(bm); cubies.push(bm);
+    const mats = {}; for (const f in PCOL) mats[f] = new T.MeshBasicMaterial({color: PCOL[f], side: T.DoubleSide});
+    PST.forEach((st, i) => {
+      const g = new T.BufferGeometry(), c = st.c;
+      const n = (() => { const u = sub3(st.tri[1], st.tri[0]), w = sub3(st.tri[2], st.tri[0]); let x = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; const l = Math.hypot(...x); x = mul3(x, 1 / l); return dot3(x, c) < 0 ? mul3(x, -1) : x; })();
+      const pts = st.tri.map(p => add3(mul3(sub3(p, c), 0.82), mul3(n, 0.006))).flat();
+      g.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
+      const m = new T.Mesh(g, mats[st.f]); m.position.set(c[0], c[1], c[2]); m.userData.home = st.f; m.userData.i = i;
+      root.add(m); cubies.push(m);
+    });
+    camera.position.set(1.7, 1.95, 4.3); camera.lookAt(0, 0.0, 0);
+    root.rotation.set(0, 0, 0);
+  }
   function build() {
     const T = THREE;
     if (cubies.length) { cubies.forEach(c => root.remove(c)); cubies = []; }
+    if (kind === 'pyra') return buildPyra();
     const h = (N - 1) / 2, body = new T.MeshBasicMaterial({color: 0x161b26});
     const box = new T.BoxGeometry(0.97, 0.97, 0.97), sg = new T.PlaneGeometry(0.84, 0.84);
     const mats = {};
@@ -90,15 +149,23 @@ window.Player = (() => {
     c.quaternion.setFromRotationMatrix(m);
   }
   function turn(mv, ms) {
-    const T = THREE, a = AX[mv.face];
-    const axis = new T.Vector3(a[0], a[1], a[2]);
-    const sel = layerOf(mv), pivot = new T.Group();
+    const T = THREE;
+    let axis, sel, target;
+    if (mv.axis) {
+      axis = new T.Vector3(...mv.axis).normalize();
+      root.updateMatrixWorld(true);
+      sel = cubies.filter(c => c.userData.home && mv.sel([c.position.x, c.position.y, c.position.z]));
+      target = mv.angle;
+    } else {
+      const a = AX[mv.face]; axis = new T.Vector3(a[0], a[1], a[2]); sel = layerOf(mv);
+      target = -Math.PI / 2 * (mv.turns === 3 ? -1 : mv.turns);
+    }
+    const pivot = new T.Group();
     root.add(pivot); sel.forEach(c => pivot.attach(c));
-    const target = -Math.PI / 2 * (mv.turns === 3 ? -1 : mv.turns);
-    const end = () => { pivot.quaternion.setFromAxisAngle(axis, target); pivot.updateMatrixWorld(true); sel.forEach(c => { root.attach(c); snap(c); }); root.remove(pivot); draw(); };
+    const end = () => { pivot.quaternion.setFromAxisAngle(axis, target); pivot.updateMatrixWorld(true); sel.forEach(c => { root.attach(c); if (!mv.axis) snap(c); }); root.remove(pivot); draw(); };
     if (!ms) { end(); return Promise.resolve(); }
     return new Promise(ok => {
-      const t0 = performance.now(), dur = ms * (mv.turns === 2 ? 1.5 : 1);
+      const t0 = performance.now(), dur = ms * (mv.turns === 2 ? 1.5 : 1) * (mv.axis ? 1.15 : 1);
       const step = now => {
         const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
         pivot.quaternion.setFromAxisAngle(axis, target * e); draw();
@@ -159,11 +226,12 @@ window.Player = (() => {
   async function stepTo(n) {
     if (busy) return; n = Math.max(0, Math.min(moves.length, n)); busy = true;
     while (idx < n) { await turn(moves[idx], 320 * speed); idx++; chips(); }
-    while (idx > n) { idx--; const m = moves[idx]; await turn({...m, turns: m.turns === 2 ? 2 : 4 - m.turns}, 320 * speed); chips(); }
+    while (idx > n) { idx--; const m = moves[idx]; await turn(rev(m), 320 * speed); chips(); }
     busy = false; chips();
   }
   function back() { stepTo(idx - 1); }
-  async function reset() { playing = false; if (busy) return; busy = true; for (let i = idx - 1; i >= 0; i--) { const m = moves[i]; await turn({...m, turns: m.turns === 2 ? 2 : 4 - m.turns}, 0); } idx = 0; busy = false; chips(); }
+  const rev = m => m.axis ? {...m, angle: -m.angle} : {...m, turns: m.turns === 2 ? 2 : 4 - m.turns};
+  async function reset() { playing = false; if (busy) return; busy = true; for (let i = idx - 1; i >= 0; i--) await turn(rev(moves[i]), 0); idx = 0; busy = false; chips(); }
   async function togglePlay() {
     if (playing) { playing = false; chips(); return; }
     if (idx >= moves.length) await reset();
@@ -184,11 +252,13 @@ window.Player = (() => {
       renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
       scene = new T.Scene(); camera = new T.PerspectiveCamera(32, 1, 0.1, 100); root = new T.Group(); scene.add(root);
     }
+    kind = o.type === 'pyra' ? 'pyra' : 'cube';
     N = o.N || 3; palette = o.colors || STD; playing = false; busy = false; idx = 0;
     build(); resize();
-    const setup = o.setup != null ? o.setup : invert(o.alg);
-    for (const m of parse(setup, N)) await turn(m, 0);
-    moves = parse(o.alg, N); chips(); draw();
+    const P_ = kind === 'pyra' ? pparse : (a => parse(a, N));
+    const setup = o.setup != null ? o.setup : (kind === 'pyra' ? pinvert(o.alg) : invert(o.alg));
+    for (const m of P_(setup)) await turn(m, 0);
+    moves = P_(o.alg); chips(); draw();
   }
   // test helper: colour seen at each sticker slot, keyed "x,y,z|nx,ny,nz" in simulator coordinates (step 2)
   function facelets() {
@@ -206,10 +276,21 @@ window.Player = (() => {
     }));
     return out;
   }
-  return {open, parse, invert, STD, facelets, _root: () => root};
+  function pyraFacelets() {
+    const out = [];
+    cubies.forEach(m => {
+      if (!m.userData.home) return;
+      const p = [m.position.x, m.position.y, m.position.z];
+      let best = 0, bd = 1e9;
+      PST.forEach((st, i) => { const d = (st.c[0] - p[0]) ** 2 + (st.c[1] - p[1]) ** 2 + (st.c[2] - p[2]) ** 2; if (d < bd) { bd = d; best = i; } });
+      out[best] = m.userData.home;
+    });
+    return out;
+  }
+  return {open, parse, invert, STD, facelets, pyraFacelets, _root: () => root};
 })();
 
 document.addEventListener('click', e => {
   const b = e.target.closest('.sim'); if (!b) return;
-  Player.open({N: +b.dataset.n, alg: b.dataset.a, title: b.dataset.t});
+  Player.open({N: +b.dataset.n, alg: b.dataset.a, title: b.dataset.t, type: b.dataset.type});
 });
