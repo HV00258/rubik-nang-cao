@@ -2,7 +2,7 @@
 Bump VERSION for every release: installed apps pick up the new version and offer to reload."""
 import re, shutil, os, json, hashlib
 
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 OUT = 'pwa'
 FS = '/tmp/fs/package'
 
@@ -25,6 +25,12 @@ for lic in ('LICENSE',):
     if os.path.exists(f'{FS}/{lic}'):
         shutil.copy(f'{FS}/{lic}', f'{OUT}/fonts/OFL-LICENSE.txt')
 
+os.makedirs(f'{OUT}/vendor', exist_ok=True)
+shutil.copy('/tmp/cj/b/package/build/three.min.js', f'{OUT}/vendor/three.min.js')
+shutil.copy('/tmp/cj/a/package/lib/cube.js', f'{OUT}/vendor/cube.js')
+shutil.copy('/tmp/cj/a/package/lib/solve.js', f'{OUT}/vendor/solve.js')
+shutil.copy('/tmp/cj/b/package/LICENSE', f'{OUT}/vendor/LICENSE-three.txt')
+shutil.copy('/tmp/cj/a/package/LICENSE', f'{OUT}/vendor/LICENSE-cubejs.txt')
 page = open('index.html').read()
 head_extra = f'''<link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#141a26">
@@ -36,6 +42,7 @@ head_extra = f'''<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="stylesheet" href="fonts.css">
+<script>window.THREE_SRC='vendor/three.min.js';window.CUBEJS_SRC=['vendor/cube.js','vendor/solve.js']</script>
 <style>
 .hero{{padding-top:calc(40px + env(safe-area-inset-top))}}
 #upd{{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;display:flex;gap:12px;align-items:center;background:#141a26;color:#fff;border:2px solid #ffd43b;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 6px 24px rgba(0,0,0,.3);max-width:calc(100% - 24px)}}
@@ -84,9 +91,9 @@ page = page.replace('</body>', sw_reg, 1)
 open(f'{OUT}/index.html', 'w').write(page)
 
 manifest = {
-    "name": "Công thức Rubik 3x3, 4x4, 5x5 nâng cao",
+    "name": "Công thức Rubik nâng cao",
     "short_name": "Rubik nâng cao",
-    "description": "Trọn bộ công thức Rubik 3x3 (F2L, OLL, PLL), 4x4 và 5x5 có sơ đồ minh họa, dùng được khi không có mạng.",
+    "description": "Công thức Rubik 2x2, 3x3, 4x4, 5x5 và tam giác có sơ đồ, mô phỏng 3D, và giải khối 3x3 từ ảnh chụp. Dùng được khi không có mạng.",
     "lang": "vi",
     "id": "./",
     "start_url": "./",
@@ -103,16 +110,19 @@ manifest = {
         {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
     ],
     "shortcuts": [
+        {"name": "Rubik 2x2", "url": "./#ky-hieu-2"},
         {"name": "Rubik 3x3", "url": "./#ky-hieu"},
         {"name": "Rubik 4x4", "url": "./#ky-hieu-4"},
         {"name": "Rubik 5x5", "url": "./#ky-hieu-5"},
+        {"name": "Giải từ ảnh", "url": "./#giai-tu-anh"},
     ],
 }
 json.dump(manifest, open(f'{OUT}/manifest.webmanifest', 'w'), ensure_ascii=False, indent=2)
 
 files = ['./', 'index.html', 'manifest.webmanifest', 'fonts.css'] + \
         [f'fonts/{f}' for f in sorted(os.listdir(f'{OUT}/fonts')) if f.endswith('.woff2')] + \
-        [f'icons/{f}' for f in sorted(os.listdir(f'{OUT}/icons')) if f.endswith('.png')]
+        [f'icons/{f}' for f in sorted(os.listdir(f'{OUT}/icons')) if f.endswith('.png')] + \
+        ['vendor/three.min.js', 'vendor/cube.js', 'vendor/solve.js']
 digest = hashlib.sha256(page.encode()).hexdigest()[:10]
 sw = f'''// Service worker: makes the app work offline and delivers updates.
 // To release an update: change the files, bump VERSION in build_pwa.py, rebuild, upload.

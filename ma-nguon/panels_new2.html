@@ -1,0 +1,50 @@
+<div class="panel" id="p6">
+<section class="kh" id="ky-hieu-tg"><div class="wrap">
+<h2>Rubik tam giác (Pyraminx): ký hiệu và cách giải</h2>
+<p>Pyraminx có 4 đỉnh: trên (U), trái (L), phải (R) và sau (B). Chữ hoa xoay 2 lớp quanh đỉnh đó, chữ thường chỉ xoay chóp nhỏ ở đỉnh. Mọi nước xoay 120° theo chiều kim đồng hồ khi nhìn thẳng vào đỉnh từ bên ngoài; có dấu phẩy là ngược chiều.</p>
+<ol class="stages pyr-steps">{{STEPSTG}}</ol>
+<ul class="mv">{{MVTG}}</ul>
+<div class="legend">
+<p><b>Cầm khối thế nào</b>Mặt vàng ở đáy, một mặt hướng về bạn (xanh lá), đỉnh U hướng lên trời.</p>
+<p><b>Sơ đồ</b>Nhìn từ ngay trên đỉnh U xuống: thấy ba mặt bên ghép thành một tam giác, mặt trước (xanh lá) ở dưới. Chóp nhỏ để xám vì xoay riêng được bất cứ lúc nào.</p>
+<p><b>Tầng đầu</b>Làm theo trực giác: xoay 4 chóp cho khớp tâm, ghép 3 tâm quanh mặt đáy, rồi đưa 3 cạnh đáy vào chỗ.</p>
+<p><b>Công thức tầng cuối</b>Tìm bằng cách duyệt mọi trạng thái có thể (213.720 trạng thái với các nước R, L, U), nên là ngắn nhất với các nước này.</p>
+</div>
+</div></section>
+<section class="sec" id="tang-cuoi-tg"><div class="wrap">
+<h2>Tầng cuối Pyraminx: 5 ca</h2>
+<p>Tầng đáy đã xong. Xoay U cho tâm trên khớp màu với các mặt, rồi nhận ca theo 3 cạnh còn lại. Mô phỏng 3D hiện chỉ có cho khối lập phương.</p>
+{{TGLL}}
+<p class="empty">Không có ca nào khớp bộ lọc.</p>
+</div></section>
+</div>
+
+<div class="panel" id="p7">
+<section class="kh" id="giai-tu-anh"><div class="wrap" id="scan">
+<h2>Giải khối 3x3 của bạn từ ảnh</h2>
+<p class="lead">Chụp 6 mặt khối thật theo hướng dẫn, kiểm tra lại màu, rồi bấm tìm lời giải. Bộ giải dùng thuật toán hai pha Kociemba, thường cho lời giải khoảng 19–22 nước (gần ngắn nhất, không phải lúc nào cũng ngắn nhất tuyệt đối). Bấm "Mô phỏng" để xem từng nước xoay trên khối 3D tô đúng màu khối của bạn.</p>
+<div class="scan-grid">
+<div>
+<div id="shots"></div>
+</div>
+<div class="netbox">
+<h3>Màu đã nhận</h3>
+<p>Ô nào sai, chọn màu đúng ở bảng màu rồi chạm vào ô đó. Cũng có thể bỏ qua bước chụp và tô tay toàn bộ.</p>
+<div id="net"></div>
+<div id="pal" aria-label="Bảng màu"></div>
+<p id="scan-msg" role="status"></p>
+<div class="row">
+<button type="button" class="btn" id="solve">Tìm lời giải</button>
+<button type="button" class="btn alt" id="demo">Thử với khối mẫu</button>
+<button type="button" class="btn alt" id="reset">Làm lại</button>
+</div>
+<div id="scan-sol" hidden>
+<b>Lời giải</b>
+<code></code>
+<div class="row"><button type="button" class="btn" id="play">Mô phỏng</button><button class="cp" type="button" data-a="">Chép</button></div>
+<p style="margin:10px 0 0;font-size:14px;color:var(--mut)">Cầm khối như lúc chụp: mặt trước hướng về bạn, mặt trên hướng lên. Làm lần lượt từng nước từ trái sang phải.</p>
+</div>
+</div>
+</div>
+</div></section>
+</div>
