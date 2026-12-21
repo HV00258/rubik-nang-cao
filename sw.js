@@ -1,6 +1,6 @@
 // Service worker: makes the app work offline and delivers updates.
 // To release an update: change the files, bump VERSION in build_pwa.py, rebuild, upload.
-const VERSION = '1.0.0-438e937411';
+const VERSION = '1.1.0-2d0e279d65';
 const CACHE = 'rubik-' + VERSION;
 const FILES = [
  "./",
@@ -24,7 +24,10 @@ const FILES = [
  "icons/icon-192.png",
  "icons/icon-512.png",
  "icons/maskable-192.png",
- "icons/maskable-512.png"
+ "icons/maskable-512.png",
+ "vendor/three.min.js",
+ "vendor/cube.js",
+ "vendor/solve.js"
 ];
 
 self.addEventListener('install', e => {

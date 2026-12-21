@@ -1,4 +1,4 @@
-# Ứng dụng Công thức Rubik 3x3, 4x4, 5x5
+# Ứng dụng Công thức Rubik nâng cao
 
 Đây là một ứng dụng web cài đặt được (PWA). Chỉ một bộ file này cài được trên Android, iPhone/iPad, Windows và macOS. Sau khi cài, ứng dụng có biểu tượng riêng, mở trong cửa sổ riêng, và **chạy được khi không có mạng**.
 
@@ -46,5 +46,6 @@ Khi đã có địa chỉ https, có thể dán địa chỉ đó vào https://w
 - `index.html`: toàn bộ ứng dụng (sơ đồ, công thức, tìm kiếm, đánh dấu đã thuộc).
 - `manifest.webmanifest`: tên, biểu tượng, màu, phím tắt 3x3/4x4/5x5.
 - `sw.js`: giúp ứng dụng chạy khi không có mạng và nhận bản cập nhật.
+- `vendor/`: thư viện 3D three.js và bộ giải cubejs (cả hai giấy phép MIT), gói kèm để mô phỏng và giải từ ảnh chạy được khi không có mạng.
 - `icons/`, `fonts/`: biểu tượng và phông Be Vietnam Pro (giấy phép SIL OFL, xem `fonts/OFL-LICENSE.txt`), đi kèm sẵn để chạy được khi không có mạng.
 - `ma-nguon/`: mã dựng ứng dụng (mô phỏng khối rubik, danh sách công thức, script build) để sửa và ra bản mới sau này. Thư mục này không cần cho việc chạy ứng dụng.

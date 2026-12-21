@@ -1,7 +1,7 @@
 {
-  "name": "Công thức Rubik 3x3, 4x4, 5x5 nâng cao",
+  "name": "Công thức Rubik nâng cao",
   "short_name": "Rubik nâng cao",
-  "description": "Trọn bộ công thức Rubik 3x3 (F2L, OLL, PLL), 4x4 và 5x5 có sơ đồ minh họa, dùng được khi không có mạng.",
+  "description": "Công thức Rubik 2x2, 3x3, 4x4, 5x5 và tam giác có sơ đồ, mô phỏng 3D, và giải khối 3x3 từ ảnh chụp. Dùng được khi không có mạng.",
   "lang": "vi",
   "id": "./",
   "start_url": "./",
@@ -42,6 +42,10 @@
   ],
   "shortcuts": [
     {
+      "name": "Rubik 2x2",
+      "url": "./#ky-hieu-2"
+    },
+    {
       "name": "Rubik 3x3",
       "url": "./#ky-hieu"
     },
@@ -52,6 +56,10 @@
     {
       "name": "Rubik 5x5",
       "url": "./#ky-hieu-5"
+    },
+    {
+      "name": "Giải từ ảnh",
+      "url": "./#giai-tu-anh"
     }
   ]
 }
