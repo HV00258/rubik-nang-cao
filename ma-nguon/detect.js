@@ -1,112 +1,152 @@
-/* Find the 3x3 face of a Rubik's cube in an image: stickers are bright or saturated blobs separated by dark gaps.
-   FaceDetect.detect(ctx, W, H) -> {cx, cy, side, cells: [[r,g,b] x9] | null, n} in canvas pixels, or null. */
+/* Find the 3x3 face of a Rubik's cube in an image. Works for stickered and stickerless cubes:
+   searches for the square whose outline and two inner grid lines have strong edges while the inside of each of the
+   9 cells is flat (low colour variance, few edges). Coarse axis-aligned search with integral images, then a fine
+   search over tilt (±15°), size and position.
+   FaceDetect.detect(ctx, W, H) -> {cx, cy, side, angle, cells:[[r,g,b] x9], n:9, q} in canvas pixels, or null. */
 window.FaceDetect = (() => {
-  const SW = 180; // analysis width
+  const SW = 128;
   const work = document.createElement('canvas');
   const wctx = work.getContext('2d', {willReadFrequently: true});
 
   function detect(src, W, H) {
-    const sw = SW, sh = Math.max(1, Math.round(H * SW / W)), k = W / sw;
+    const sw = SW, sh = Math.max(8, Math.round(H * SW / W)), k = W / sw, N = sw * sh;
     work.width = sw; work.height = sh;
     wctx.drawImage(src.canvas || src, 0, 0, W, H, 0, 0, sw, sh);
-    const d = wctx.getImageData(0, 0, sw, sh).data, N = sw * sh;
-    // sticker mask
-    const m = new Uint8Array(N);
-    for (let i = 0, p = 0; i < N; i++, p += 4) {
-      const r = d[p], g = d[p + 1], b = d[p + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-      const v = mx / 255, s = mx ? (mx - mn) / mx : 0;
-      m[i] = (s > 0.38 && v > 0.28) || (v > 0.6 && s < 0.24) ? 1 : 0;
-    }
-    // light erosion to split stickers that touch through glare
-    const e = new Uint8Array(N);
-    for (let y = 1; y < sh - 1; y++) for (let x = 1; x < sw - 1; x++) {
-      const i = y * sw + x;
-      e[i] = m[i] && m[i - 1] && m[i + 1] && m[i - sw] && m[i + sw] ? 1 : 0;
-    }
-    // connected components
-    const lab = new Int32Array(N), comps = [], stack = new Int32Array(N);
-    for (let i = 0; i < N; i++) {
-      if (!e[i] || lab[i]) continue;
-      const id = comps.length + 1; let top = 0, area = 0, sx = 0, sy = 0, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
-      stack[top++] = i; lab[i] = id;
-      while (top) {
-        const j = stack[--top], x = j % sw, y = (j / sw) | 0;
-        area++; sx += x; sy += y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-        const nb = [j - 1, j + 1, j - sw, j + sw];
-        for (const q of nb) if (q >= 0 && q < N && e[q] && !lab[q] && Math.abs((q % sw) - x) <= 1) { lab[q] = id; stack[top++] = q; }
+    const d = wctx.getImageData(0, 0, sw, sh).data;
+    const ch = [new Float32Array(N), new Float32Array(N), new Float32Array(N)];
+    for (let i = 0, p = 0; i < N; i++, p += 4) { ch[0][i] = d[p]; ch[1][i] = d[p + 1]; ch[2][i] = d[p + 2]; }
+    // colour Sobel magnitude, dilated 3x3, normalised by its 95th percentile
+    const g = new Float32Array(N);
+    for (let c = 0; c < 3; c++) {
+      const x = ch[c];
+      for (let yy = 1; yy < sh - 1; yy++) for (let xx = 1; xx < sw - 1; xx++) {
+        const i = yy * sw + xx;
+        const gx = (x[i - sw + 1] + 2 * x[i + 1] + x[i + sw + 1]) - (x[i - sw - 1] + 2 * x[i - 1] + x[i + sw - 1]);
+        const gy = (x[i + sw - 1] + 2 * x[i + sw] + x[i + sw + 1]) - (x[i - sw - 1] + 2 * x[i - sw] + x[i - sw + 1]);
+        g[i] += Math.hypot(gx, gy);
       }
-      const w = x1 - x0 + 1, h = y1 - y0 + 1;
-      comps.push({id, area, cx: sx / area, cy: sy / area, w, h, x0, y0, x1, y1});
     }
-    const cand = comps.filter(c => c.area >= N * 0.0012 && c.area <= N * 0.07 && c.w / c.h > 0.5 && c.w / c.h < 2 && c.area / (c.w * c.h) > 0.5);
-    if (cand.length < 5) return null;
-    // grow clusters of similar-size blobs on a grid
-    let best = null;
-    const order = cand.slice().sort((a, b) => Math.hypot(a.cx - sw / 2, a.cy - sh / 2) - Math.hypot(b.cx - sw / 2, b.cy - sh / 2));
-    for (const seed of order.slice(0, 12)) {
-      const size = Math.sqrt(seed.area);
-      const pool = cand.filter(c => c.area > seed.area / 2.6 && c.area < seed.area * 2.6);
-      const cl = [seed]; let grew = true;
-      while (grew) {
-        grew = false;
-        for (const c of pool) {
-          if (cl.includes(c)) continue;
-          if (cl.some(o => Math.hypot(o.cx - c.cx, o.cy - c.cy) < size * 1.75)) { cl.push(c); grew = true; }
+    const sorted = Float32Array.from(g).sort(); const p95 = sorted[Math.floor(N * 0.95)] + 1e-6;
+    const G = new Float32Array(N);
+    for (let yy = 0; yy < sh; yy++) for (let xx = 0; xx < sw; xx++) {
+      let m = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const X = xx + dx, Y = yy + dy; if (X < 0 || Y < 0 || X >= sw || Y >= sh) continue;
+        const v = g[Y * sw + X]; if (v > m) m = v;
+      }
+      G[yy * sw + xx] = m / p95;
+    }
+    // integral images (colour, colour², gradient)
+    const W1 = sw + 1;
+    const integ = f => { const I = new Float64Array(W1 * (sh + 1)); for (let y = 0; y < sh; y++) { let row = 0; for (let x = 0; x < sw; x++) { row += f(y * sw + x); I[(y + 1) * W1 + x + 1] = I[y * W1 + x + 1] + row; } } return I; };
+    const I = ch.map(c => integ(i => c[i])), I2 = ch.map(c => integ(i => c[i] * c[i])), IG = integ(i => G[i]);
+    const rect = (A, x0, y0, x1, y1) => A[y1 * W1 + x1] - A[y0 * W1 + x1] - A[y1 * W1 + x0] + A[y0 * W1 + x0];
+    const at = (x, y) => { const X = x | 0, Y = y | 0; return (X < 0 || Y < 0 || X >= sw || Y >= sh) ? 0 : G[Y * sw + X]; };
+    const TS = []; for (let i = 0; i < 14; i++) TS.push(0.06 + 0.88 * i / 13);
+
+    // ---- coarse search, axis aligned ----
+    const m = Math.min(sw, sh); const tops = [];
+    for (let s = Math.round(m * 0.32); s <= Math.round(m * 0.97); s += Math.max(2, Math.round(m / 40))) {
+      const step = Math.max(1, Math.round(s / 14)), c = s / 3;
+      for (let y0 = 0; y0 + s < sh; y0 += step) for (let x0 = 0; x0 + s < sw; x0 += step) {
+        let U = 0, Gi = 0;
+        for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+          const xa = Math.round(x0 + j * c + .22 * c), xb = Math.round(x0 + j * c + .78 * c), ya = Math.round(y0 + i * c + .22 * c), yb = Math.round(y0 + i * c + .78 * c);
+          const n = Math.max(1, (xb - xa) * (yb - ya)); let v = 0;
+          for (let q = 0; q < 3; q++) { const S = rect(I[q], xa, ya, xb, yb) / n; v += Math.max(0, rect(I2[q], xa, ya, xb, yb) / n - S * S); }
+          U += Math.sqrt(v / 3); Gi += rect(IG, xa, ya, xb, yb) / n;
         }
-      }
-      if (cl.length < 5 || cl.length > 16) continue;
-      // pitch = median nearest-neighbour distance, angle = median direction of neighbour links (mod 90°)
-      const nn = cl.map(a => Math.min(...cl.filter(b => b !== a).map(b => Math.hypot(a.cx - b.cx, a.cy - b.cy))));
-      nn.sort((a, b) => a - b); const pitch = nn[nn.length >> 1];
-      const angs = [];
-      for (const a of cl) for (const b of cl) if (a !== b) {
-        const dd = Math.hypot(a.cx - b.cx, a.cy - b.cy);
-        if (dd > pitch * 0.75 && dd < pitch * 1.3) { let t = Math.atan2(b.cy - a.cy, b.cx - a.cx); t = ((t % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2); if (t > Math.PI / 4) t -= Math.PI / 2; angs.push(t); }
-      }
-      angs.sort((a, b) => a - b); const ang = angs.length ? angs[angs.length >> 1] : 0;
-      const ca = Math.cos(-ang), sa = Math.sin(-ang);
-      const rot = c => [c.cx * ca - c.cy * sa, c.cx * sa + c.cy * ca];
-      for (const o of cl) {   // try every blob as the centre sticker
-        const [ox, oy] = rot(o), grid = {};
-        for (const c of cl) {
-          const [x, y] = rot(c), fc = (x - ox) / pitch, fr = (y - oy) / pitch, col = Math.round(fc), row = Math.round(fr);
-          const res = Math.hypot(fc - col, fr - row);
-          if (Math.abs(col) > 1 || Math.abs(row) > 1 || res > 0.38) continue;
-          const key = (row + 1) * 3 + (col + 1);
-          if (!grid[key] || grid[key].res > res) grid[key] = {c, res};
+        U /= 9; Gi /= 9;
+        let Eo = 0, Ei = 0;
+        for (const t of TS) {
+          const a = x0 + t * s, b = y0 + t * s;
+          Eo += at(a, y0) + at(a, y0 + s) + at(x0, b) + at(x0 + s, b);
+          Ei += at(a, y0 + c) + at(a, y0 + 2 * c) + at(x0 + c, b) + at(x0 + 2 * c, b);
         }
-        const keys = Object.keys(grid).map(Number), n = keys.length;
-        if (n < 5) continue;
-        const cols = new Set(keys.map(k => k % 3)), rows = new Set(keys.map(k => (k / 3) | 0));
-        if (cols.size < 3 || rows.size < 3) continue;
-        const score = n * 10 - keys.reduce((s, k) => s + grid[k].res, 0) - Math.hypot(o.cx - sw / 2, o.cy - sh / 2) / sw;
-        if (!best || score > best.score) {
-          const g = {}; keys.forEach(k => g[k] = grid[k].c);
-          best = {score, grid: g, pitch, ang, o, n};
+        Eo /= 4 * TS.length; Ei /= 4 * TS.length;
+        const sc = Eo + 0.5 * Ei - U / 12 - Gi;
+        const cand = {sc, cx: x0 + s / 2, cy: y0 + s / 2, s};
+        if (tops.length < 5 || sc > tops[tops.length - 1].sc) {
+          const near = tops.findIndex(o => Math.hypot(o.cx - cand.cx, o.cy - cand.cy) < Math.min(o.s, s) / 4 && Math.abs(o.s - s) < 0.15 * s);
+          if (near >= 0) { if (tops[near].sc < sc) tops[near] = cand; }
+          else tops.push(cand);
+          tops.sort((a, b) => b.sc - a.sc); if (tops.length > 5) tops.length = 5;
         }
       }
     }
-    if (!best) return null;
-    const {grid, pitch, ang, o, n} = best;
-    // centre of the face = centre sticker position (blob o is at grid centre)
-    const cx = o.cx * k, cy = o.cy * k, side = pitch * 3 * k;
-    const cellPos = i => { const col = (i % 3) - 1, row = ((i / 3) | 0) - 1; return [o.cx + (col * Math.cos(ang) - row * Math.sin(ang)) * pitch, o.cy + (col * Math.sin(ang) + row * Math.cos(ang)) * pitch]; };
-    // sample each cell at full resolution: centre of its blob if found, else grid centre
-    const ctx = src.canvas ? src : null;
+    if (!tops.length) return null;
+
+    // ---- fine search: tilt, size, position ----
+    const US = [0.3, 0.4, 0.5, 0.6, 0.7];
+    const inner = []; for (let a = 0; a < 12; a++) for (let b = 0; b < 12; b++) {
+      const u = 0.08 + 0.84 * a / 11, v = 0.08 + 0.84 * b / 11;
+      if (Math.abs(u * 3 - Math.round(u * 3)) > .22 && Math.abs(v * 3 - Math.round(v * 3)) > .22) inner.push([u, v]);
+    }
+    const px = (x, y, q) => { const X = Math.min(sw - 1, Math.max(0, x | 0)), Y = Math.min(sh - 1, Math.max(0, y | 0)); return ch[q][Y * sw + X]; };
+    const evalAt = (cx, cy, S, ang) => {
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      const P = (u, v) => { const X = (u - .5) * S, Y = (v - .5) * S; return [cx + X * ca - Y * sa, cy + X * sa + Y * ca]; };
+      let U = 0;
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+        const acc = [0, 0, 0], acc2 = [0, 0, 0]; let n = 0;
+        for (const a of US) for (const b of US) {
+          const [X, Y] = P((j + a) / 3, (i + b) / 3);
+          for (let q = 0; q < 3; q++) { const v = px(X, Y, q); acc[q] += v; acc2[q] += v * v; } n++;
+        }
+        let v = 0; for (let q = 0; q < 3; q++) { const mu = acc[q] / n; v += Math.max(0, acc2[q] / n - mu * mu); }
+        U += Math.sqrt(v / 3);
+      }
+      U /= 9;
+      let Eo = 0, Ei = 0;
+      for (const t of TS) {
+        let p;
+        p = P(t, 0); Eo += at(p[0], p[1]); p = P(t, 1); Eo += at(p[0], p[1]); p = P(0, t); Eo += at(p[0], p[1]); p = P(1, t); Eo += at(p[0], p[1]);
+        p = P(t, 1 / 3); Ei += at(p[0], p[1]); p = P(t, 2 / 3); Ei += at(p[0], p[1]); p = P(1 / 3, t); Ei += at(p[0], p[1]); p = P(2 / 3, t); Ei += at(p[0], p[1]);
+      }
+      Eo /= 4 * TS.length; Ei /= 4 * TS.length;
+      let Gi = 0; for (const [u, v] of inner) { const p = P(u, v); Gi += at(p[0], p[1]); } Gi /= inner.length;
+      return {sc: Eo + 0.5 * Ei - U / 12 - Gi, cx, cy, S, ang, Eo, Ei, U, Gi};
+    };
+    let fine = null;
+    for (const t of tops) {
+      let loc = null;
+      for (let deg = -15; deg <= 15; deg += 3) for (const kk of [0.95, 1, 1.05]) for (let dx = -2; dx <= 2; dx += 2) for (let dy = -2; dy <= 2; dy += 2) {
+        const r = evalAt(t.cx + dx, t.cy + dy, t.s * kk, deg * Math.PI / 180);
+        if (!loc || r.sc > loc.sc) loc = r;
+      }
+      const base = loc;
+      for (let dd = -1.5; dd <= 1.5; dd += 0.75) for (const kk of [0.98, 1, 1.02]) for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+        const r = evalAt(base.cx + dx, base.cy + dy, base.S * kk, base.ang + dd * Math.PI / 180);
+        if (r.sc > loc.sc) loc = r;
+      }
+      if (!fine || loc.sc > fine.sc) fine = loc;
+    }
+    const f = fine;
+    const ok = f.Ei >= 0.65 && f.Eo >= 0.7 && f.U <= 9 && f.Eo >= 2.5 * f.Gi && f.Ei >= 1.8 * f.Gi;
+    FaceDetect._last = f;
+    if (!ok) return null;
+    // the whole face must be inside the image
+    const ca = Math.cos(f.ang), sa = Math.sin(f.ang);
+    const P = (u, v) => { const X = (u - .5) * f.S, Y = (v - .5) * f.S; return [(f.cx + X * ca - Y * sa) * k, (f.cy + X * sa + Y * ca) * k]; };
+    const tol = f.S * k * 0.12;
+    for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const [X, Y] = P(u, v); if (X < -tol || Y < -tol || X > W + tol || Y > H + tol) return null; }
+    for (let i = 0; i < 9; i++) { const [X, Y] = P(((i % 3) + .5) / 3, (((i / 3) | 0) + .5) / 3); if (X < 0 || Y < 0 || X >= W || Y >= H) return null; }
+    // sample each cell at full resolution: median of a 5x5 grid of points in the cell's inner area
     let cells = null;
-    if (ctx) {
+    if (src.getImageData) {
+      const img = src.getImageData(0, 0, W, H).data;
       cells = [];
       for (let i = 0; i < 9; i++) {
-        const c = grid[i];
-        const gp = cellPos(i), px = (c ? c.cx : gp[0]) * k, py = (c ? c.cy : gp[1]) * k;
-        const r = Math.max(2, Math.round((c ? Math.min(c.w, c.h) : pitch * 0.7) * k * 0.22));
-        const im = ctx.getImageData(Math.round(px - r), Math.round(py - r), 2 * r, 2 * r).data;
-        const ch = [[], [], []];
-        for (let q = 0; q < im.length; q += 4) { ch[0].push(im[q]); ch[1].push(im[q + 1]); ch[2].push(im[q + 2]); }
-        cells.push(ch.map(a => a.sort((p, q) => p - q)[a.length >> 1]));
+        const r = (i / 3) | 0, c = i % 3, R = [], Gc = [], B = [];
+        for (const a of US) for (const b of US) for (const e of [-1, 0, 1]) {
+          const [X0, Y0] = P((c + a) / 3, (r + b) / 3), X = Math.min(W - 1, Math.max(0, Math.round(X0) + e)), Y = Math.min(H - 1, Math.max(0, Math.round(Y0)));
+          const q = (Y * W + X) * 4; R.push(img[q]); Gc.push(img[q + 1]); B.push(img[q + 2]);
+        }
+        const med = a => a.sort((p, q) => p - q)[a.length >> 1];
+        cells.push([med(R), med(Gc), med(B)]);
       }
     }
-    return {cx, cy, side, cells, n, angle: ang};
+    return {cx: f.cx * k, cy: f.cy * k, side: f.S * k, angle: f.ang, cells, n: 9, q: f.sc};
   }
   return {detect};
 })();

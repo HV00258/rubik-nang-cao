@@ -213,7 +213,7 @@
     const grab = document.createElement('canvas'), gctx = grab.getContext('2d', {willReadFrequently: true});
     const faceEl = cam.querySelector('#cam-face'), howEl = cam.querySelector('#cam-how'), take = cam.querySelector('#cam-take');
     const autoEl = cam.querySelector('#cam-auto'), stat = cam.querySelector('#cam-stat');
-    let stream = null, timer = null, cur = 0, last = null, stable = 0, lastSig = '', box = null;
+    let stream = null, timer = null, cur = 0, last = null, stable = 0, lastSig = '', box = null, miss = 0;
     const showFace = () => {
       const f = FACES[cur]; faceEl.textContent = `Mặt ${cur + 1}/6: ${NAME[f]}`; howEl.textContent = HOW[f];
     };
@@ -227,10 +227,11 @@
       video.srcObject = stream; await video.play().catch(() => {});
       cam.querySelector('.cam-live').hidden = false; cam.querySelector('#cam-start').hidden = true;
       cur = FACES.findIndex(f => !raw[f]); if (cur < 0) cur = 0; showFace();
-      timer = setInterval(tick, 160);
+      const loop = () => { if (!stream) return; try { tick(); } catch (e) {} timer = setTimeout(loop, 90); };
+      loop();
     }
     function stop() {
-      clearInterval(timer); timer = null;
+      clearTimeout(timer); timer = null;
       if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
       cam.querySelector('.cam-live').hidden = true; cam.querySelector('#cam-start').hidden = false;
     }
@@ -243,20 +244,21 @@
       octx.clearRect(0, 0, ov.width, ov.height);
       // video is shown with object-fit: cover; map video px -> overlay px
       const sc = Math.max(ov.width / W, ov.height / H), ox = (ov.width - W * sc) / 2, oy = (ov.height - H * sc) / 2;
-      if (det && det.n >= 7) {
+      if (det && det.cells) {
+        miss = 0;
         // smooth the frame so it does not jump
         box = box ? {cx: box.cx * .5 + det.cx * .5, cy: box.cy * .5 + det.cy * .5, side: box.side * .5 + det.side * .5, a: box.a * .5 + (det.angle || 0) * .5} : {cx: det.cx, cy: det.cy, side: det.side, a: det.angle || 0};
         last = det;
         const sig = det.cells.map(c => nearestName(c)).join('');
         stable = sig === lastSig && det.n === 9 ? stable + 1 : 0; lastSig = sig;
-      } else { stable = 0; last = null; box = null; lastSig = ''; }
+      } else { stable = 0; last = null; lastSig = ''; if (++miss > 3) box = null; }
       const dup = last && last.n === 9 && FACES.some(g => raw[g] && g !== FACES[cur] && nearestName(raw[g][4]) === nearestName(last.cells[4]));
       const ready = last && last.n === 9 && !dup;
       take.disabled = !ready;
       if (box) {
         octx.save(); octx.translate(ox + box.cx * sc, oy + box.cy * sc); octx.rotate(box.a); octx.translate(-(ox + box.cx * sc), -(oy + box.cy * sc));
         const x = ox + (box.cx - box.side / 2) * sc, y = oy + (box.cy - box.side / 2) * sc, s3 = box.side * sc;
-        octx.lineWidth = 4 * devicePixelRatio; octx.strokeStyle = ready ? (stable >= 3 ? '#40c057' : '#ffd43b') : '#ffffffaa';
+        octx.lineWidth = 4 * devicePixelRatio; octx.strokeStyle = dup ? '#ff6b6b' : ready ? (stable >= 3 ? '#40c057' : '#ffd43b') : '#ffffffaa';
         octx.strokeRect(x, y, s3, s3);
         octx.lineWidth = 1.5 * devicePixelRatio;
         for (let i = 1; i < 3; i++) { octx.beginPath(); octx.moveTo(x + s3 * i / 3, y); octx.lineTo(x + s3 * i / 3, y + s3); octx.moveTo(x, y + s3 * i / 3); octx.lineTo(x + s3, y + s3 * i / 3); octx.stroke(); }
