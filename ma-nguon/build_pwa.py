@@ -2,7 +2,7 @@
 Bump VERSION for every release: installed apps pick up the new version and offer to reload."""
 import re, shutil, os, json, hashlib
 
-VERSION = '1.2.0'
+VERSION = '1.3.0'
 OUT = 'pwa'
 FS = '/tmp/fs/package'
 

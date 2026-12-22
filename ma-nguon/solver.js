@@ -36,10 +36,14 @@
   const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
   const REF = {W: [230, 230, 225], Y: [235, 215, 40], G: [30, 160, 70], B: [25, 90, 200], R: [200, 30, 40], O: [245, 120, 20]};
 
+  function provisional() {
+    for (const f of FACES) if (raw[f]) st[f] = raw[f].map(c => { let b = 'W', bd = 1e9; const L = lab(c); for (const k in REF) { const dd = d2(L, lab(REF[k])); if (dd < bd) { bd = dd; b = k; } } return b; });
+    drawNet(); check();
+  }
   function classify() {
     // assign every sampled sticker to one of the 6 centres, at most 9 per colour
     const faces = FACES.filter(f => raw[f]);
-    if (faces.length < 6) return false;
+    if (faces.length < 6) { provisional(); return false; }
     const centres = FACES.map(f => lab(raw[f][4]));
     // name centres by nearest standard colour (unique)
     const keys = Object.keys(REF), used = new Set(), cname = {};
@@ -143,6 +147,7 @@
   const shots = root.querySelector('#shots');
   shots.innerHTML = FACES.map(f => `<div class="shot" data-f="${f}">
       <div class="shot-h"><b>${NAME[f]}</b><span class="shot-ok" hidden>đã lấy màu</span></div>
+      <p class="shot-auto" hidden>Đã tự tìm thấy mặt rubik trong ảnh. Nếu khung lệch, kéo khung hoặc chỉnh cỡ.</p>
       <p>${HOW[f]}</p>
       <label class="btn"><input type="file" accept="image/*" capture="environment" data-f="${f}" hidden> Chụp hoặc chọn ảnh</label>
       <div class="crop" hidden><canvas></canvas><div class="sq" tabindex="0" aria-label="Khung lấy màu, kéo để di chuyển"></div></div>
@@ -160,7 +165,16 @@
     wrap.hidden = false; box.querySelector('.sz').hidden = false;
     const W = Math.min(img.naturalWidth, 900), H = Math.round(img.naturalHeight * W / img.naturalWidth);
     cv.width = W; cv.height = H; const ctx = cv.getContext('2d', {willReadFrequently: true}); ctx.drawImage(img, 0, 0, W, H);
-    let cx = .5, cy = .5;
+    let cx = .5, cy = .5, auto = null;
+    try {
+      const det = window.FaceDetect && FaceDetect.detect(ctx, W, H);
+      if (det) {
+        cx = det.cx / W; cy = det.cy / H;
+        sz.value = Math.max(20, Math.min(100, Math.round(det.side / Math.min(W, H) * 100)));
+        auto = det.cells;
+        box.querySelector('.shot-auto').hidden = false;
+      }
+    } catch (e) { auto = null; }
     const place = () => {
       const s = +sz.value / 100, side = Math.min(cv.clientWidth, cv.clientHeight) * s;
       sq.style.width = sq.style.height = side + 'px';
@@ -168,6 +182,7 @@
       sample();
     };
     const sample = () => {
+      if (auto) { raw[f] = auto; box.querySelector('.shot-ok').hidden = false; if (classify()) { drawNet(); check(); } return; }
       const s = +sz.value / 100, side = Math.min(W, H) * s, x0 = cx * W - side / 2, y0 = cy * H - side / 2, out = [];
       for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
         const px = x0 + side * (c + .5) / 3, py = y0 + side * (r + .5) / 3, k = Math.max(2, Math.round(side / 18));
@@ -180,15 +195,105 @@
       // show raw preview inside the square
       if (classify()) { drawNet(); check(); }
     };
-    sz.oninput = place;
+    sz.oninput = () => { auto = null; box.querySelector('.shot-auto').hidden = true; place(); };
     let drag = false;
-    sq.onpointerdown = e => { drag = true; sq.setPointerCapture(e.pointerId); };
+    sq.onpointerdown = e => { drag = true; auto = null; box.querySelector('.shot-auto').hidden = true; sq.setPointerCapture(e.pointerId); };
     sq.onpointermove = e => {
       if (!drag) return; const r = cv.getBoundingClientRect();
       cx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); cy = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)); place();
     };
     sq.onpointerup = () => { drag = false; };
     requestAnimationFrame(place);
+  }
+
+  // ---------- live camera ----------
+  const cam = root.querySelector('#cam');
+  if (cam) {
+    const video = cam.querySelector('video'), ov = cam.querySelector('canvas'), octx = ov.getContext('2d');
+    const grab = document.createElement('canvas'), gctx = grab.getContext('2d', {willReadFrequently: true});
+    const faceEl = cam.querySelector('#cam-face'), howEl = cam.querySelector('#cam-how'), take = cam.querySelector('#cam-take');
+    const autoEl = cam.querySelector('#cam-auto'), stat = cam.querySelector('#cam-stat');
+    let stream = null, timer = null, cur = 0, last = null, stable = 0, lastSig = '', box = null;
+    const showFace = () => {
+      const f = FACES[cur]; faceEl.textContent = `Mặt ${cur + 1}/6: ${NAME[f]}`; howEl.textContent = HOW[f];
+    };
+    async function start() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 720}}, audio: false});
+      } catch (e) {
+        stat.textContent = 'Không mở được camera ở đây (trình duyệt hoặc trang không cho phép). Hãy dùng ứng dụng đã cài, hoặc nút "Chụp hoặc chọn ảnh" bên dưới.';
+        stat.className = 'bad'; return;
+      }
+      video.srcObject = stream; await video.play().catch(() => {});
+      cam.querySelector('.cam-live').hidden = false; cam.querySelector('#cam-start').hidden = true;
+      cur = FACES.findIndex(f => !raw[f]); if (cur < 0) cur = 0; showFace();
+      timer = setInterval(tick, 160);
+    }
+    function stop() {
+      clearInterval(timer); timer = null;
+      if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
+      cam.querySelector('.cam-live').hidden = true; cam.querySelector('#cam-start').hidden = false;
+    }
+    function tick() {
+      const W = video.videoWidth, H = video.videoHeight; if (!W) return;
+      if (grab.width !== W) { grab.width = W; grab.height = H; }
+      gctx.drawImage(video, 0, 0, W, H);
+      const det = FaceDetect.detect(gctx, W, H);
+      ov.width = ov.clientWidth * devicePixelRatio; ov.height = ov.clientHeight * devicePixelRatio;
+      octx.clearRect(0, 0, ov.width, ov.height);
+      // video is shown with object-fit: cover; map video px -> overlay px
+      const sc = Math.max(ov.width / W, ov.height / H), ox = (ov.width - W * sc) / 2, oy = (ov.height - H * sc) / 2;
+      if (det && det.n >= 7) {
+        // smooth the frame so it does not jump
+        box = box ? {cx: box.cx * .5 + det.cx * .5, cy: box.cy * .5 + det.cy * .5, side: box.side * .5 + det.side * .5, a: box.a * .5 + (det.angle || 0) * .5} : {cx: det.cx, cy: det.cy, side: det.side, a: det.angle || 0};
+        last = det;
+        const sig = det.cells.map(c => nearestName(c)).join('');
+        stable = sig === lastSig && det.n === 9 ? stable + 1 : 0; lastSig = sig;
+      } else { stable = 0; last = null; box = null; lastSig = ''; }
+      const dup = last && last.n === 9 && FACES.some(g => raw[g] && g !== FACES[cur] && nearestName(raw[g][4]) === nearestName(last.cells[4]));
+      const ready = last && last.n === 9 && !dup;
+      take.disabled = !ready;
+      if (box) {
+        octx.save(); octx.translate(ox + box.cx * sc, oy + box.cy * sc); octx.rotate(box.a); octx.translate(-(ox + box.cx * sc), -(oy + box.cy * sc));
+        const x = ox + (box.cx - box.side / 2) * sc, y = oy + (box.cy - box.side / 2) * sc, s3 = box.side * sc;
+        octx.lineWidth = 4 * devicePixelRatio; octx.strokeStyle = ready ? (stable >= 3 ? '#40c057' : '#ffd43b') : '#ffffffaa';
+        octx.strokeRect(x, y, s3, s3);
+        octx.lineWidth = 1.5 * devicePixelRatio;
+        for (let i = 1; i < 3; i++) { octx.beginPath(); octx.moveTo(x + s3 * i / 3, y); octx.lineTo(x + s3 * i / 3, y + s3); octx.moveTo(x, y + s3 * i / 3); octx.lineTo(x + s3, y + s3 * i / 3); octx.stroke(); }
+        if (last && last.cells) last.cells.forEach((c, i) => {
+          const px = x + s3 * ((i % 3) + .5) / 3, py = y + s3 * (((i / 3) | 0) + .5) / 3;
+          octx.beginPath(); octx.arc(px, py, 9 * devicePixelRatio, 0, 7); octx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; octx.fill();
+          octx.lineWidth = 2 * devicePixelRatio; octx.strokeStyle = '#141a26'; octx.stroke();
+        });
+        octx.restore();
+      }
+      stat.className = '';
+      stat.textContent = dup ? 'Mặt này đã lấy rồi (trùng màu ô giữa). Xoay khối sang mặt ' + NAME[FACES[cur]] + '.' : ready ? (stable >= 3 ? 'Khung đã khớp, giữ yên.' : 'Đã thấy mặt rubik, giữ yên một chút.') : 'Đưa một mặt rubik vào giữa hình, đủ sáng, không chói.';
+      if (ready && autoEl.checked && stable >= 6) capture();
+    }
+    function nearestName(c) {
+      let b = '', bd = 1e9; const L = lab(c);
+      for (const k in REF) { const dd = d2(L, lab(REF[k])); if (dd < bd) { bd = dd; b = k; } }
+      return b;
+    }
+    function capture() {
+      if (!last || last.n !== 9) return;
+      const f = FACES[cur]; raw[f] = last.cells;
+      const sb = shots.querySelector(`.shot[data-f="${f}"]`); sb.querySelector('.shot-ok').hidden = false;
+      if (classify()) { drawNet(); check(); }
+      stable = 0; lastSig = '';
+      const next = FACES.findIndex((g, i) => i > cur && !raw[g]);
+      const any = next >= 0 ? next : FACES.findIndex(g => !raw[g]);
+      if (any < 0) { stop(); msg.textContent = 'Đã quét đủ 6 mặt. Kiểm tra màu rồi bấm "Tìm lời giải".'; return; }
+      cur = any; showFace();
+      stat.textContent = 'Đã lấy mặt ' + NAME[f] + '. Chuyển sang mặt tiếp theo.';
+    }
+    cam.querySelector('#cam-start').addEventListener('click', start);
+    cam.querySelector('#cam-stop').addEventListener('click', stop);
+    take.addEventListener('click', capture);
+    cam.querySelector('#cam-prev').addEventListener('click', () => { cur = (cur + 5) % 6; showFace(); });
+    cam.querySelector('#cam-next').addEventListener('click', () => { cur = (cur + 1) % 6; showFace(); });
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { cam.querySelector('#cam-start').disabled = true; stat.textContent = 'Trình duyệt này không hỗ trợ camera trực tiếp. Hãy dùng nút "Chụp hoặc chọn ảnh".'; }
   }
 
   // ---------- solve ----------

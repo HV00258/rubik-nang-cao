@@ -130,8 +130,26 @@ page = page.replace("const TAB={'3x3':'p3','4x4':'p4','5x5':'p5'};", "const TAB=
 page = page.replace("'Rubik':{p3:'3x3',p4:'4x4',p5:'5x5'}[c.closest('.panel').id]", "'Rubik':{p2:'2x2',p3:'3x3',p4:'4x4',p5:'5x5',p6:'Tam giác'}[c.closest('.panel').id]")
 page = page.replace('placeholder="Tìm: T-perm, OLL 45, L2E…"', 'placeholder="Tìm: T-perm, OLL 45, CLL Sune…"')
 page = page.replace('<meta name="claude:search" content="', '<meta name="claude:search" content="Bảng tra công thức Rubik nâng cao cho 2x2, 3x3, 4x4, 5x5 và Pyraminx (rubik tam giác), có hình minh họa ký hiệu, mô phỏng 3D từng nước xoay và công cụ chụp 6 mặt khối thật để tìm lời giải. ', 1)
+# --- step tiles become links to their section ---
+STEP_LINKS = {'p3': ['cross-tip', 'f2l', 'oll', 'pll'], 'p2': ['oll-2', 'oll-2', 'pbl-2', 'cll-2'], 'p4': ['tam-4', 'canh-4', 'ky-hieu', 'parity-4'],
+              'p5': ['tam-5', 'canh-5', 'ky-hieu', 'parity-5'], 'p6': ['tg-tang-dau', 'tg-tang-dau', 'tg-tang-dau', 'tang-cuoi-tg']}
+for pid, links in STEP_LINKS.items():
+    start = page.index(f'<div class="panel" id="{pid}">')
+    a = page.index('<ol class="stages', start); z = page.index('</ol>', a)
+    block = page[a:z]
+    items = re.findall(r'<li>(.*?)</li>', block, flags=re.S)
+    assert len(items) == 4, (pid, len(items))
+    nb = block
+    for it, href in zip(items, links):
+        nb = nb.replace(f'<li>{it}</li>', f'<li><a class="stg" href="#{href}">{it}</a></li>', 1)
+    page = page[:a] + nb + page[z:]
+page = page.replace('<p><b>Cầm khối thế nào</b>Mặt vàng lên trên, mặt xanh lá hướng về phía bạn, cam bên phải, đỏ bên trái, trắng ở đáy.</p>',
+  '<p><b>Cầm khối thế nào</b>Mặt vàng lên trên, mặt xanh lá hướng về phía bạn, cam bên phải, đỏ bên trái, trắng ở đáy.</p>'
+  '<p id="cross-tip"><b>Dấu cộng (Cross)</b>Ghép 4 cạnh trắng quanh tâm trắng sao cho màu thứ hai của mỗi cạnh khớp tâm bên cạnh. Làm theo trực giác, tập làm ngay khi trắng ở đáy và cố gắng trong 8 nước. Sau đó chuyển sang F2L.</p>', 1)
+page = page.replace('<p><b>Tầng đầu</b>Làm theo trực giác:', '<p id="tg-tang-dau"><b>Tầng đầu</b>Làm theo trực giác:', 1)
+page = page.replace('</main>', '</main>\n<button type="button" id="totop" aria-label="Lên đầu trang">↑</button>', 1)
 # default panel when no hash stays 3x3
-js = open('player.js').read() + '\n' + open('solver.js').read()
+js = open('player.js').read() + '\n' + open('detect.js').read() + '\n' + open('solver.js').read() + '\n' + open('totop.js').read()
 page = page.replace('</body>', '<script>\n' + js + '\n</script>\n</body>', 1)
 assert '{{' not in page
 # unique marker ids again (new svgs added)
