@@ -33,13 +33,14 @@
 <div>
 <div id="cam" class="camcard">
 <div class="shot-h"><b>Quét bằng camera</b></div>
-<p>Đưa từng mặt rubik vào camera, dùng được cho cả khối có sticker và khối không viền. Khung tự tìm và bám theo mặt khối: vàng là đã thấy, xanh là đã khớp và màu được lấy tự động (hoặc bấm "Lấy mặt này"), đỏ là mặt đã lấy rồi. Tránh để ngón tay che mặt khối.</p>
+<p>Đưa lần lượt 6 mặt vào camera, mặt nào trước cũng được (dùng được cho khối có sticker và khối không viền). Ứng dụng nhận mặt theo màu ô giữa: vàng = Trên, trắng = Dưới, xanh lá = Trước, cam = Phải, xanh dương = Sau, đỏ = Trái. Khung tự bám theo mặt khối; giữ yên khoảng 1 giây (thanh xanh chạy hết) là màu được lấy và có thông báo chuyển mặt. Khung đỏ là mặt đã lấy rồi.</p>
 <button type="button" class="btn" id="cam-start">Mở camera</button>
 <div class="cam-live" hidden>
-<div class="cam-view"><video playsinline muted autoplay></video><canvas aria-hidden="true"></canvas></div>
+<div class="cam-view"><video playsinline muted autoplay></video><canvas aria-hidden="true"></canvas><div id="cam-toast" class="cam-toast" role="status" aria-live="assertive" hidden></div></div>
 <p id="cam-face" class="cam-face"></p>
 <p id="cam-how" class="cam-how"></p>
-<div class="row"><button type="button" class="btn" id="cam-take" disabled>Lấy mặt này</button><button type="button" class="btn alt" id="cam-prev" aria-label="Mặt trước">◀</button><button type="button" class="btn alt" id="cam-next" aria-label="Mặt sau">▶</button><button type="button" class="btn alt" id="cam-stop">Tắt camera</button></div>
+<div id="cam-prog" class="cam-prog" aria-label="Các mặt đã quét"></div>
+<div class="row"><button type="button" class="btn" id="cam-take" disabled>Lấy mặt này</button><button type="button" class="btn alt" id="cam-stop">Tắt camera</button></div>
 <label class="tg"><input type="checkbox" id="cam-auto" checked> Tự lấy màu khi khung ổn định</label>
 </div>
 <p id="cam-stat" role="status"></p>

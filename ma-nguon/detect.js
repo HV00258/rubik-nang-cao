@@ -138,7 +138,11 @@ window.FaceDetect = (() => {
       cells = [];
       for (let i = 0; i < 9; i++) {
         const r = (i / 3) | 0, c = i % 3, R = [], Gc = [], B = [];
-        for (const a of US) for (const b of US) for (const e of [-1, 0, 1]) {
+        // centre cell: sample a ring near its edge so a logo in the middle does not change the colour
+        const pts = [];
+        if (i === 4) { for (const a of [0.14, 0.24, 0.5, 0.76, 0.86]) for (const b of [0.14, 0.24, 0.5, 0.76, 0.86]) if (Math.max(Math.abs(a - .5), Math.abs(b - .5)) > 0.22) pts.push([a, b]); }
+        else for (const a of US) for (const b of US) pts.push([a, b]);
+        for (const [a, b] of pts) for (const e of [-1, 0, 1]) {
           const [X0, Y0] = P((c + a) / 3, (r + b) / 3), X = Math.min(W - 1, Math.max(0, Math.round(X0) + e)), Y = Math.min(H - 1, Math.max(0, Math.round(Y0)));
           const q = (Y * W + X) * 4; R.push(img[q]); Gc.push(img[q + 1]); B.push(img[q + 2]);
         }
