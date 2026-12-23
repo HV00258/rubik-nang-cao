@@ -1,6 +1,6 @@
 // Service worker: makes the app work offline and delivers updates.
 // To release an update: change the files, bump VERSION in build_pwa.py, rebuild, upload.
-const VERSION = '1.3.2-1ccaf44d59';
+const VERSION = '1.3.3-3007a82d8a';
 const CACHE = 'rubik-' + VERSION;
 const FILES = [
  "./",

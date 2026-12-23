@@ -219,6 +219,7 @@ dialog#player::backdrop{background:rgba(10,14,22,.6)}
 .camcard>p{margin:6px 0 10px;font-size:14px;color:var(--mut)}
 .cam-view{position:relative;aspect-ratio:4/3;background:#000;border-radius:12px;overflow:hidden;margin:4px 0 8px}
 .cam-toast{position:absolute;left:8px;right:8px;top:8px;background:#2b8a3e;color:#fff;font-weight:800;font-size:15px;line-height:1.35;padding:10px 12px;border-radius:10px;box-shadow:0 4px 14px #0006;z-index:2}
+.cam-toast.warn{background:#c92a2a}
 .cam-toast small{display:block;font-weight:600;font-size:13px;opacity:.95;margin-top:2px}
 .cam-view video,.cam-view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cam-face{font-weight:800;font-size:17px;margin:6px 0 2px}
@@ -452,7 +453,7 @@ dialog#player::backdrop{background:rgba(10,14,22,.6)}
 <style>
 footer{margin-top:50px;background:var(--band);color:#c6ccd6;padding:26px 0;font-size:14px}
 </style>
-<footer><div class="wrap">Màu theo bảng màu phổ biến: vàng đối trắng, xanh lá đối xanh dương, cam đối đỏ. Mỗi công thức đã được kiểm tra trên khối mô phỏng đúng kích thước: chạy công thức đưa đúng ca trong sơ đồ về trạng thái đã giải, không làm hỏng phần đã xếp.<p class="ver">Phiên bản 1.3.2</p><button id="chk" type="button">Kiểm tra cập nhật</button></div></footer>
+<footer><div class="wrap">Màu theo bảng màu phổ biến: vàng đối trắng, xanh lá đối xanh dương, cam đối đỏ. Mỗi công thức đã được kiểm tra trên khối mô phỏng đúng kích thước: chạy công thức đưa đúng ca trong sơ đồ về trạng thái đã giải, không làm hỏng phần đã xếp.<p class="ver">Phiên bản 1.3.3</p><button id="chk" type="button">Kiểm tra cập nhật</button></div></footer>
 
 <script>
 {
@@ -1023,17 +1024,33 @@ window.FaceDetect = (() => {
       if (mx === r) h = ((g - b) / (mx - mn)) % 6; else if (mx === g) h = (b - r) / (mx - mn) + 2; else h = (r - g) / (mx - mn) + 4;
       h *= 60; if (h < 0) h += 360;
     }
-    if (h < 9 || h >= 320) return 'R';
+    // measured on the user's photos: red 6–11°, orange 28–33°; on an earlier video orange ~18°
+    if (h < 15 || h >= 320) return 'R';
     if (h < 42) return 'O';
     if (h < 100) return 'Y';
     if (h < 175) return 'G';
     return 'B';
   }
-  const cnameC = c => cname(c, true);
+  function hueOf([r, g, b]) {
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx === mn) return 0;
+    let h = mx === r ? ((g - b) / (mx - mn)) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4;
+    h *= 60; if (h < 0) h += 360; return h > 300 ? h - 360 : h;   // red just below 0° counts as negative
+  }
+  // red and orange are close; once the red (L) or orange (R) centre is known, judge against it
+  function refineRO(name, c, centre) {
+    if (name !== 'R' && name !== 'O') return name;
+    const h = hueOf(c), hr = raw.L ? hueOf(raw.L[4]) : null, ho = raw.R ? hueOf(raw.R[4]) : null;
+    if (hr !== null && ho !== null) return Math.abs(h - hr) <= Math.abs(h - ho) ? 'R' : 'O';
+    if (hr !== null) return h - hr > (centre ? 5 : 8) ? 'O' : 'R';
+    if (ho !== null) return ho - h > (centre ? 5 : 8) ? 'R' : 'O';
+    return name;
+  }
+  const cnameC = c => refineRO(cname(c, true), c, true);
+  const cnameS = (c, centre) => centre ? cnameC(c) : refineRO(cname(c), c, false);
   const labw = c => { const L = lab(c); return [L[0] * 0.5, L[1], L[2]]; };
 
   function provisional() {
-    for (const f of FACES) if (raw[f]) { st[f] = raw[f].map(c => cname(c)); st[f][4] = DEF[f]; }
+    for (const f of FACES) if (raw[f]) { st[f] = raw[f].map(c => cnameS(c)); st[f][4] = DEF[f]; }
     drawNet(); check();
   }
   function classify() {
@@ -1231,7 +1248,7 @@ window.FaceDetect = (() => {
     let stream = null, timer = null, last = null, lastSig = '', box = null, miss = 0, since = 0, prev = null, cool = 0, flash = 0, note = '';
     const HOLD = 1000, COOL = 1500;
     const prog = cam.querySelector('#cam-prog'), toast = cam.querySelector('#cam-toast'); let toastT = null;
-    const showToast = (a, b) => { toast.innerHTML = a + (b ? `<small>${b}</small>` : ''); toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { toast.hidden = true; }, 2600); };
+    const showToast = (a, b, warn) => { toast.innerHTML = a + (b ? `<small>${b}</small>` : ''); toast.classList.toggle('warn', !!warn); toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { toast.hidden = true; }, warn ? 900 : 2600); };
     const drawProg = () => {
       prog.innerHTML = FACES.map(f => `<span class="cp-dot${raw[f] ? ' done' : ''}" style="--c:${STD[DEF[f]]}" title="${NAME[f]}">${raw[f] ? '✓' : ''}</span>`).join('') +
         `<span class="cp-txt">${FACES.filter(f => raw[f]).length}/6 mặt</span>`;
@@ -1258,6 +1275,7 @@ window.FaceDetect = (() => {
       clearTimeout(timer); timer = null;
       if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
       cam.querySelector('.cam-live').hidden = true; cam.querySelector('#cam-start').hidden = false;
+      toast.hidden = true;
     }
     function tick() {
       const W = video.videoWidth, H = video.videoHeight; if (!W) return;
@@ -1271,7 +1289,7 @@ window.FaceDetect = (() => {
       if (det && det.cells) {
         miss = 0;
         box = box ? {cx: box.cx * .5 + det.cx * .5, cy: box.cy * .5 + det.cy * .5, side: box.side * .5 + det.side * .5, a: box.a * .5 + (det.angle || 0) * .5} : {cx: det.cx, cy: det.cy, side: det.side, a: det.angle || 0};
-        const sig = det.cells.map((c, i) => cname(c, i === 4)).join('');
+        const sig = det.cells.map((c, i) => cnameS(c, i === 4)).join('');
         // stable = same 9 colours and the frame has not moved (less than 6% of its size)
         const still = prev && Math.hypot(det.cx - prev.cx, det.cy - prev.cy) < det.side * 0.06 && Math.abs(det.side - prev.side) < det.side * 0.06;
         if (sig !== lastSig || !still) since = now;
@@ -1297,13 +1315,18 @@ window.FaceDetect = (() => {
         for (let i = 1; i < 3; i++) { octx.beginPath(); octx.moveTo(x + s3 * i / 3, y); octx.lineTo(x + s3 * i / 3, y + s3); octx.moveTo(x, y + s3 * i / 3); octx.lineTo(x + s3, y + s3 * i / 3); octx.stroke(); }
         if (last && last.cells) last.cells.forEach((c, i) => {
           const px = x + s3 * ((i % 3) + .5) / 3, py = y + s3 * (((i / 3) | 0) + .5) / 3;
-          octx.beginPath(); octx.arc(px, py, 10 * devicePixelRatio, 0, 7); octx.fillStyle = STD[cname(c, i === 4)]; octx.fill();
+          octx.beginPath(); octx.arc(px, py, 10 * devicePixelRatio, 0, 7); octx.fillStyle = STD[cnameS(c, i === 4)]; octx.fill();
           octx.lineWidth = 2 * devicePixelRatio; octx.strokeStyle = '#141a26'; octx.stroke();
         });
         octx.restore();
       }
       if (now < flash) { octx.fillStyle = 'rgba(64,192,87,.28)'; octx.fillRect(0, 0, ov.width, ov.height); }
       stat.className = '';
+      if (dup && !cooling) {
+        const left = FACES.filter(f => !raw[f]);
+        showToast(`⚠ Mặt tâm ${STDN[DEF[g]]} (${NAME[g]}) đã quét rồi`, left.length ? 'Hãy xoay sang mặt còn thiếu: ' + left.map(f => 'tâm ' + STDN[DEF[f]]).join(', ') + '. Nếu ứng dụng nhận nhầm màu ô giữa, chạm vào ô đó trong "Màu đã nhận" để sửa.' : 'Đã đủ 6 mặt.', true);
+        faceEl.textContent = `⚠ Mặt tâm ${STDN[DEF[g]]} (${NAME[g]}) đã quét rồi`;
+      }
       if (cooling) stat.textContent = note;
       else if (dup) stat.textContent = `Mặt tâm ${STDN[DEF[g]]} (${NAME[g]}) đã lấy rồi. Hãy đưa mặt khác.` + (FACES.some(f => !raw[f]) ? ' Còn thiếu: ' + FACES.filter(f => !raw[f]).map(f => 'tâm ' + STDN[DEF[f]]).join(', ') + '.' : '');
       else if (ready) stat.textContent = held >= HOLD ? 'Đang lấy màu…' : 'Giữ yên khoảng 1 giây…';
@@ -1321,7 +1344,7 @@ window.FaceDetect = (() => {
       try { navigator.vibrate && navigator.vibrate(90); } catch (e) {}
       const left = FACES.filter(f => !raw[f]);
       flash = performance.now() + 450; cool = performance.now() + COOL; since = performance.now();
-      if (!left.length) { note = 'Đã quét đủ 6 mặt.'; showToast(`✓ Đã lưu mặt ${NAME[g]}. Đã quét đủ 6 mặt!`, 'Kiểm tra màu bên dưới rồi bấm "Tìm lời giải".'); setTimeout(stop, 2500); msg.textContent = 'Đã quét đủ 6 mặt. Kiểm tra màu rồi bấm "Tìm lời giải".'; return; }
+      if (!left.length) { note = 'Đã quét đủ 6 mặt.'; showToast(`✓ Đã lưu mặt ${NAME[g]}. Đã quét đủ 6 mặt!`, 'Kiểm tra màu bên dưới rồi bấm "Tìm lời giải".'); setTimeout(stop, 2500); check(); msg.textContent = 'Đã quét đủ 6 mặt. ' + msg.textContent; return; }
       note = `Đã lấy mặt ${NAME[g]} (tâm ${STDN[DEF[g]]}). Xoay sang mặt tiếp theo: còn ${left.map(f => 'tâm ' + STDN[DEF[f]]).join(', ')}.`;
       showToast(`✓ Đã lưu mặt ${NAME[g]} (tâm ${STDN[DEF[g]]}) · ${6 - left.length}/6`, 'Tiếp theo: xoay sang một mặt còn thiếu (' + left.map(f => 'tâm ' + STDN[DEF[f]]).join(', ') + ').');
       faceEl.textContent = `✓ Đã lấy mặt ${NAME[g]}`; howEl.textContent = 'Xoay khối sang mặt khác.';
